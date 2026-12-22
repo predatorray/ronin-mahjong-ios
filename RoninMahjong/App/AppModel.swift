@@ -1,0 +1,232 @@
+import Foundation
+import Observation
+import UIKit
+
+/// The state of the app: the player's settings, what the engine last reported, and what is open.
+@MainActor
+@Observable
+final class AppModel {
+    /// A panel over the current screen.
+    enum Panel: Equatable {
+        case characters, join, settings, about, rules, menu
+        case seat(Int)
+        case offline(Int)
+        case newGame(Start)
+        case leaveLobby
+        case endGame
+    }
+
+    /// The ways into a game.
+    enum Start: Equatable {
+        case local, host
+        case join(String)
+    }
+
+    var settings: AppSettings {
+        didSet {
+            guard settings != oldValue else { return }
+            settings.save()
+            configure()
+        }
+    }
+
+    private(set) var snapshot: Snapshot?
+    private(set) var saved: SavedGame?
+    var panel: Panel?
+    /// Set when the player gave up on a room that could not be reached.
+    private(set) var connectError: String?
+
+    // play aids, reset with every hand
+    var autoWin = false
+    var noCalls = false
+
+    let feedback = Feedback()
+    let engine: EngineHost
+    private var openedAt = Date()
+    private var backgroundedAt: Date?
+    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+
+    init(settings: AppSettings = .load()) {
+        self.settings = settings
+        engine = EngineHost()
+        engine.onMessage = { [weak self] in self?.received($0) }
+        engine.load()
+    }
+
+    var language: Language { settings.language ?? .detect() }
+    var localizer: Localizer { Localizer(language: language) }
+    var character: Character { .find(settings.avatar) }
+    var playerName: String { settings.name.isEmpty ? localizer("home.defaultName") : settings.name }
+    var table: TableState? { snapshot?.table }
+
+    /// The invitation a friend can open in the app or in any browser.
+    static func inviteLink(_ room: String) -> URL {
+        URL(string: "https://www.predatorray.me/ronin-mahjong/#/room/\(room)")!
+    }
+
+    /// The room code in what somebody typed or pasted: a bare code or an invite link.
+    static func roomCode(in text: String) -> String {
+        var code = Substring(text)
+        if let r = text.range(of: "/room/") ?? text.range(of: "/host/") { code = text[r.upperBound...] }
+        if let end = code.firstIndex(where: { "?#&/".contains($0) }) { code = code[..<end] }
+        return String(code.lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(16))
+    }
+
+    // MARK: - Getting into a game and out of it
+
+    /// Start a game, after asking when that would discard a saved one.
+    func begin(_ start: Start) {
+        if saved != nil {
+            panel = .newGame(start)
+        } else {
+            open(start)
+        }
+    }
+
+    func open(_ start: Start) {
+        panel = nil
+        connectError = nil
+        openedAt = Date()
+        switch start {
+        case .local: engine.send(.local)
+        case .host: engine.send(.host)
+        case .join(let room): engine.send(.join(room: room))
+        }
+    }
+
+    func resume() {
+        connectError = nil
+        openedAt = Date()
+        engine.send(.resume)
+    }
+
+    func leave() {
+        panel = nil
+        connectError = nil
+        engine.send(.leave)
+    }
+
+    func pause() {
+        panel = nil
+        engine.send(.pause)
+    }
+
+    func reconnect() {
+        connectError = nil
+        openedAt = Date()
+        engine.send(.reconnect)
+    }
+
+    /// Change the rules of the room, and remember them for the next one.
+    func setRules(_ rules: RuleConfig) {
+        settings.rules = rules
+        engine.send(.setRules(rules))
+    }
+
+    // MARK: - Playing
+
+    func act(_ action: TableAction) {
+        guard let prompt = table?.prompt else { return }
+        engine.send(.act(prompt: prompt.id, action))
+    }
+
+    func ready() {
+        engine.send(.ready)
+    }
+
+    // MARK: - Messages from the engine
+
+    private func configure() {
+        let names = Dictionary(uniqueKeysWithValues: Character.all.map { ($0.id, $0.name(language)) })
+        engine.send(.configure(EngineSettings(
+            name: playerName, avatar: settings.avatar, botNames: names, rules: settings.rules,
+            botDelayMs: settings.botSpeed.delayMs, autoRiichiDiscard: settings.autoRiichiDiscard,
+            network: settings.network)))
+    }
+
+    func received(_ message: EngineMessage) {
+        switch message {
+        case .hello(let saved):
+            self.saved = saved
+            configure()
+            // the engine had to start again in the middle of a game
+            if snapshot != nil { engine.send(.resume) }
+        case .snapshot(let new, let saved):
+            self.saved = saved
+            let old = snapshot
+            if new != old { snapshot = new }
+            if let new { changed(from: old, to: new) }
+            if new == nil, panel.map({ $0 == .menu || $0 == .rules || $0 == .leaveLobby || $0 == .endGame }) ?? false { panel = nil }
+            UIApplication.shared.isIdleTimerDisabled = new != nil
+        case .error(let text):
+            print("engine:", text)
+        }
+    }
+
+    private func changed(from old: Snapshot?, to new: Snapshot) {
+        if new.screen == .connecting {
+            // PeerJS keeps trying for a while; give up on errors that will not go away
+            if let error = new.netError, Date().timeIntervalSince(openedAt) > 3 || error.contains("Could not connect to peer") {
+                connectError = error
+            }
+        } else {
+            connectError = nil
+        }
+        for call in new.calls where !(old?.calls.contains { $0.id == call.id } ?? false) {
+            guard let table = new.table, let line = Character.Line(rawValue: call.line.rawValue) else { continue }
+            feedback.speak(table.seats[call.seat].player.avatar, line, settings)
+            feedback.play(.call, settings)
+        }
+        guard let table = new.table else { return }
+        guard let before = old?.table, before.hand == table.hand else {
+            autoWin = false
+            noCalls = false
+            return
+        }
+        let discards = { (t: TableState) in t.seats.reduce(0) { $0 + $1.discards.count } }
+        if discards(table) > discards(before) { feedback.play(.discard, settings) }
+        if table.seats[0].drawn != nil, before.seats[0].drawn == nil { feedback.play(.draw, settings) }
+        if table.result != nil, before.result == nil {
+            panel = nil
+            if table.result?.wins.contains(where: { $0.seat == 0 }) ?? false { feedback.play(.win, settings) }
+        }
+        if let prompt = table.prompt, prompt.id != before.prompt?.id { asked(prompt) }
+    }
+
+    /// The engine waits for a decision: take the ones the player has decided in advance.
+    private func asked(_ prompt: Prompt) {
+        if autoWin, prompt.tsumo { return act(.tsumo) }
+        if autoWin, prompt.ron { return act(.ron) }
+        if noCalls, prompt.kind == .call, !prompt.ron { return act(.pass) }
+        if prompt.kind == .call || prompt.tsumo { feedback.play(.turn, settings) }
+    }
+
+    // MARK: - Background
+
+    /// iOS suspends the app within seconds. Hang up online games before that, so that the others
+    /// notice at once; `foregrounded` opens the connection again.
+    func backgrounded() {
+        backgroundedAt = Date()
+        guard snapshot?.mode == .online, backgroundTask == .invalid else { return }
+        backgroundTask = UIApplication.shared.beginBackgroundTask { [weak self] in self?.endBackgroundTask() }
+        Task {
+            try? await Task.sleep(for: .seconds(8))
+            guard backgroundedAt != nil else { return endBackgroundTask() }
+            engine.send(.suspend)
+            try? await Task.sleep(for: .seconds(1))
+            endBackgroundTask()
+        }
+    }
+
+    func foregrounded() {
+        guard let since = backgroundedAt else { return }
+        backgroundedAt = nil
+        engine.send(.foreground(awayMs: Int(Date().timeIntervalSince(since) * 1000)))
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
+    }
+}
