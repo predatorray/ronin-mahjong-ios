@@ -1,0 +1,133 @@
+<div align="center">
+  <img src="docs/zh-Hant/logo.webp" alt="Ronin Mahjong" height="160">
+  <h1>浪人麻將 iPhone / iPad 版</h1>
+  <h3><em>公平、無伺服器、點對點的日本立直麻將，原生 iOS App</em></h3>
+</div>
+
+<p align="center">
+  <i><a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a> 的 iOS 版，與網頁版使用相同的協定，<br>用 App 的朋友和用瀏覽器的朋友可以坐在同一桌。</i>
+</p>
+
+<p align="center">
+  <img alt="iOS 17+" src="https://img.shields.io/badge/iOS%20%7C%20iPadOS-17%2B-f0407e">
+  <img alt="Xcode 16+" src="https://img.shields.io/badge/Xcode-16%2B-147efb">
+  <a href="https://github.com/predatorray/ronin-mahjong"><img alt="網頁版" src="https://img.shields.io/badge/web-version-c8242b"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <b>繁體中文</b> | <a href="README.ja.md">日本語</a>
+</p>
+
+<h3 align="center"><a href="#在-iphone-上執行">📱 在 iPhone 上執行</a> · <a href="https://www.predatorray.me/ronin-mahjong/">▶ 玩網頁版</a></h3>
+
+---
+
+<p align="center">
+  <img src="docs/zh-Hant/home.webp" alt="主介面與所選角色">
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/zh-Hant/table.webp" alt="牌桌（可以立直）"><br><sub>牌桌（可以立直）</sub></td>
+    <td width="50%" align="center"><img src="docs/zh-Hant/room.webp" alt="連線房間，空位顯示 QR Code"><br><sub>連線房間，空位顯示 QR Code</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/zh-Hant/characters.webp" alt="選擇角色"><br><sub>選擇角色</sub></td>
+    <td width="50%" align="center"><img src="docs/zh-Hant/result.webp" alt="和牌結算"><br><sub>和牌結算</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/zh-Hant/home-ipad.webp" alt="iPad 主介面"><br><sub>iPad 主介面</sub></td>
+    <td width="50%" align="center"><img src="docs/zh-Hant/table-ipad.webp" alt="iPad 牌桌"><br><sub>iPad 牌桌</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>預覽圖由 App 程式碼在 iOS 之外渲染而成，字型和細節與真機略有不同。</sub></p>
+
+## 特色
+
+* **想和誰玩都行**：可以四人連線，也可以讓真人和規則機器人（簡單／普通／困難）任意混搭。好友用 App 或任意瀏覽器都能加入。
+* **沒有遊戲伺服器**：玩家之間直接通訊，只需要一個 PeerJS 訊號伺服器，以及可選的 TURN 伺服器。
+* **沒有發牌人**：洗牌和發牌都經過加密，由所有玩家共同完成，每局結束後還會進行審計。
+* **主流線上規則**（天鳳／雀魂風格）：與網頁版完全一致，詳見網頁版的 [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md)（英文）。
+* **八位原創動漫風格角色**：你選擇的角色會在主介面迎接你，點一下還會回應。每位角色都有會變換的表情和專屬日語語音，重要的宣言會播放特寫動畫。
+* **為觸控設計**：連點兩次或向上滑動即可出牌，在 iPhone 上還有震動反饋。
+* **全程橫向畫面**：從 iPhone SE 到 13 吋 iPad 都能適配。
+* **支援 English、简体中文、繁體中文和日本語**：預設跟隨系統語言，可在主介面或設定中切換。
+
+本版本去掉了需要 API 金鑰的 AI 代理。如果瀏覽器房主安排了 AI 代理入座，它仍可照常參與對局。
+
+## 在 iPhone 上執行
+
+本 App 沒有上架 App Store。你需要一台裝有 Xcode 16 或更高版本的 Mac（該版本必須支援手機上的 iOS 版本）和一個 Apple ID，不需要付費開發者帳號。
+
+1. 開啟 `RoninMahjong.xcodeproj`。
+2. 依次選擇專案、**RoninMahjong** 目標、**Signing & Capabilities**，然後選擇你的 **Team**。如果 Xcode 提示 Bundle Identifier 已被佔用，請改成你自己的。
+3. 連接 iPhone，並在 scheme 旁邊把它選為執行目標。
+4. 在手機上開啟 **設定 → 隱私權與安全性 → 開發者模式**。手機連接過 Xcode 之後才會出現這個開關。
+5. 點一下 **Run**（⌘R）。如果手機尚未信任該 App，請在 **設定 → 一般 → VPN 與裝置管理** 中允許。
+
+使用免費 Apple ID 時，App 在 7 天後將無法開啟，用 Xcode 重新執行一次即可續期。
+
+## 怎麼玩
+
+* **與機器人對局**：和三位機器人同桌。選好對局長度和機器人強度即可開始。
+* **建立房間**：好友可以透過連結、房號或空位上的 QR Code 加入。房主可以用機器人補滿空位。
+* **加入房間**：輸入房號，或貼上邀請連結。
+
+點一下主介面上的名牌，可以更換名字或角色。在房間裡，房主點一下座位即可安排好友或機器人入座。
+
+### 連線須知
+
+* 首次連線時，系統會請求取用區域網路，請選擇允許，否則同一 Wi-Fi 下的玩家可能無法互相連線。
+* 機器人在房主的手機上執行，因此房主需要停留在 App 內。如果房主切換到其他 App 超過幾秒，對局會暫停，等房主回來後繼續。其他玩家也可以這樣離開再回來。
+* 與網頁版一樣，玩家預設透過免費的 PeerJS 雲服務互相發現。你也可以在 **設定 → 網路** 中填寫自己的 PeerJS 和 TURN 伺服器。同一房間的所有人必須使用相同的訊號伺服器，且該伺服器需支援 TLS。
+
+## 工作原理
+
+規則、機器人和網路程式碼都原樣取自網頁版，位於 `core/vendor`。對局中的每位玩家都會重放同一份加密事件日誌，並且必須得到完全相同的牌桌狀態；如果用 Swift 重寫一遍，就可能出現偏差。App 在一個隱藏的網頁元件中執行這些程式碼，WebRTC 也由它提供。你看到的所有介面都是原生 SwiftUI。
+
+Swift 傳送命令（`core/src/bridge.ts`、`EngineMessages.swift`），並收到牌桌快照（`core/src/snapshot.ts`、`Snapshot.swift`）。修改其中一側時，另一側也要同步修改。協定細節和已知限制見網頁版的 [PROTOCOL.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/PROTOCOL.md)（英文）。
+
+## 開發
+
+儲存庫中已包含建置好的引擎，只要不修改 `core`，有 Xcode 就夠了。
+
+```bash
+cd core
+npm install
+npm test
+npm run build
+```
+
+從旁邊的網頁版儲存庫同步改動：
+
+```bash
+npm run sync -- ../../ronin-mahjong
+```
+
+在 Chromium 中讓建置好的引擎與網頁版對局。這需要 Playwright，以及執行過 `npm ci && npx vite build` 的網頁版儲存庫：
+
+```bash
+node e2e/interop.mjs ../../ronin-mahjong
+```
+
+### 專案結構
+
+| 路徑 | 內容 |
+|------|------|
+| `RoninMahjong/UI` | SwiftUI 介面，牌桌上的牌由 Core Animation 圖層繪製 |
+| `RoninMahjong/App` | App 狀態、設定、角色、聲音和震動 |
+| `RoninMahjong/Engine` | 執行遊戲引擎並轉換訊息 |
+| `RoninMahjong/Localization` | 全部文字，每種語言一個檔案 |
+| `RoninMahjong/Resources` | 圖片、語音、音效和建置好的引擎 |
+| `core` | 引擎：TypeScript，建置為 `Resources/Engine/ronin-core.html` |
+| `tools/assets` | 生成圖片和音效的腳本 |
+
+## 致謝
+
+牌面素材來自 [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)（公有領域，CC0）。角色和語音來自網頁版，由 AI 生成。
+
+## 許可證
+
+[MIT](LICENSE)

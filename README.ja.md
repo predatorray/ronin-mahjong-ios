@@ -1,0 +1,133 @@
+<div align="center">
+  <img src="docs/ja/logo.webp" alt="Ronin Mahjong" height="160">
+  <h1>浪人麻雀 iPhone / iPad 版</h1>
+  <h3><em>公平・サーバーレス・P2P のリーチ麻雀を、ネイティブの iOS アプリで</em></h3>
+</div>
+
+<p align="center">
+  <i><a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a> の iOS 版です。Web 版と同じプロトコルを使うため、<br>アプリの友だちもブラウザの友だちも同じ卓で遊べます。</i>
+</p>
+
+<p align="center">
+  <img alt="iOS 17+" src="https://img.shields.io/badge/iOS%20%7C%20iPadOS-17%2B-f0407e">
+  <img alt="Xcode 16+" src="https://img.shields.io/badge/Xcode-16%2B-147efb">
+  <a href="https://github.com/predatorray/ronin-mahjong"><img alt="Web 版" src="https://img.shields.io/badge/web-version-c8242b"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <a href="README.zh-TW.md">繁體中文</a> | <b>日本語</b>
+</p>
+
+<h3 align="center"><a href="#iphone-で動かす">📱 iPhone で動かす</a> · <a href="https://www.predatorray.me/ronin-mahjong/">▶ Web 版で遊ぶ</a></h3>
+
+---
+
+<p align="center">
+  <img src="docs/ja/home.webp" alt="選んだキャラクターが迎えるホーム画面">
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/ja/table.webp" alt="卓（リーチできる場面）"><br><sub>卓（リーチできる場面）</sub></td>
+    <td width="50%" align="center"><img src="docs/ja/room.webp" alt="オンラインルーム。空席には QR コードを表示"><br><sub>オンラインルーム。空席には QR コードを表示</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/ja/characters.webp" alt="キャラクター選択"><br><sub>キャラクター選択</sub></td>
+    <td width="50%" align="center"><img src="docs/ja/result.webp" alt="和了の結果"><br><sub>和了の結果</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/ja/home-ipad.webp" alt="iPad のホーム画面"><br><sub>iPad のホーム画面</sub></td>
+    <td width="50%" align="center"><img src="docs/ja/table-ipad.webp" alt="iPad の卓"><br><sub>iPad の卓</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>プレビュー画像は、アプリのコードを iOS 以外の環境で描画したものです。実機ではフォントや細部が異なります。</sub></p>
+
+## 特長
+
+* **誰とでも遊べる**：4人での対戦はもちろん、人間とルールベースのボット（初級／中級／上級）を自由に組み合わせられます。友だちはアプリからでもブラウザからでも参加できます。
+* **ゲームサーバーなし**：プレイヤー同士が直接通信します。使うサーバーは PeerJS のシグナリングサーバーと、任意の TURN サーバーだけです。
+* **配る人がいない**：牌山のシャッフルと配牌は、全員が参加する暗号処理で行います。各局の終了時には監査も行います。
+* **一般的なオンラインルール**（天鳳／雀魂準拠）：Web 版と同じルールです。詳しくは Web 版の [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md)（英語）をご覧ください。
+* **オリジナルのアニメ調キャラクター8人**：選んだキャラクターがホーム画面で迎えてくれ、タップすると応えます。それぞれに変わる表情と専用の日本語ボイスがあり、大きな発声ではカットインも入ります。
+* **タッチ操作に対応**：牌を2回タップするか、上にスワイプして打牌します。iPhone では振動も付きます。
+* **全画面横向き**：iPhone SE から 13 インチ iPad まで対応します。
+* **English・简体中文・繁體中文・日本語に対応**：システムの言語に合わせて表示され、ホーム画面や設定で変更できます。
+
+API キーが必要な AI エージェントは省いています。ブラウザのホストが席につけた AI エージェントは、そのまま対局に参加できます。
+
+## iPhone で動かす
+
+App Store では公開していません。Xcode 16 以降（お使いの iPhone の iOS に対応したもの）を入れた Mac と Apple ID が必要です。有料の開発者アカウントは不要です。
+
+1. `RoninMahjong.xcodeproj` を開きます。
+2. プロジェクト、**RoninMahjong** ターゲット、**Signing & Capabilities** の順に選び、自分の **Team** を設定します。Bundle Identifier が使用済みと表示されたら、独自のものに変更してください。
+3. iPhone を接続し、スキームの横で実行先に選びます。
+4. iPhone で **設定 → プライバシーとセキュリティ → デベロッパモード** をオンにします。このスイッチは、一度 Xcode に接続すると表示されます。
+5. **Run**（⌘R）を押します。アプリがまだ信頼されていない場合は、**設定 → 一般 → VPN とデバイス管理** で許可してください。
+
+無料の Apple ID では、7日たつとアプリが開かなくなります。Xcode からもう一度実行すると、また使えるようになります。
+
+## 遊び方
+
+* **ボットと対局**：3人のボットと同じ卓につきます。対局の長さとボットの強さを選んで開始します。
+* **ルームを作成**：友だちはリンク、ルームコード、空席に表示される QR コードのどれでも参加できます。ホストは空席をボットで埋められます。
+* **ルームに参加**：コードを入力するか、招待リンクを貼り付けます。
+
+名前やキャラクターは、ホーム画面の名札をタップすると変更できます。ルームでは、ホストが席をタップして友だちやボットを割り当てます。
+
+### オンライン対局について
+
+* 初めてのオンライン対局では、ローカルネットワークへのアクセス許可を求められます。許可しないと、同じ Wi-Fi のプレイヤー同士が接続できないことがあります。
+* ボットはホストの端末で動くため、ホストはアプリを開いたままにしてください。ホストが数秒以上ほかのアプリに切り替えると対局は止まり、戻ると再開します。ゲストも同じように離れて戻れます。
+* 初期設定では、ブラウザと同じく無料の PeerJS クラウドを使って接続相手を見つけます。自前の PeerJS サーバーと TURN サーバーは **設定 → ネットワーク** で設定できます。シグナリングサーバーはルームの全員が同じものを使う必要があり、TLS 対応が必須です。
+
+## しくみ
+
+ルール、ボット、通信のコードは Web 版のものをそのまま使い、`core/vendor` に置いています。対局中の全員が同じ暗号化イベントログを再生し、まったく同じ卓の状態にたどり着く必要があるため、Swift で書き直すと食い違うおそれがあります。アプリはこのコードを非表示の Web ビューで動かしており、WebRTC もそこから利用します。画面に見えるものはすべてネイティブの SwiftUI です。
+
+Swift はコマンドを送り（`core/src/bridge.ts`、`EngineMessages.swift`）、卓のスナップショットを受け取ります（`core/src/snapshot.ts`、`Snapshot.swift`）。片方を変更したら、もう片方も合わせて変更してください。プロトコルの詳細と既知の制限は、Web 版の [PROTOCOL.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/PROTOCOL.md)（英語）をご覧ください。
+
+## 開発
+
+ビルド済みのエンジンがリポジトリに含まれているため、`core` を変更しない限り Xcode だけで足ります。
+
+```bash
+cd core
+npm install
+npm test
+npm run build
+```
+
+隣に置いた Web 版のリポジトリから変更を取り込むには：
+
+```bash
+npm run sync -- ../../ronin-mahjong
+```
+
+ビルドしたエンジンを Chromium 上で Web 版と対局させるには、Playwright と、`npm ci && npx vite build` を済ませた Web 版のリポジトリが必要です。
+
+```bash
+node e2e/interop.mjs ../../ronin-mahjong
+```
+
+### ディレクトリ構成
+
+| パス | 内容 |
+|------|------|
+| `RoninMahjong/UI` | SwiftUI の画面。卓上の牌は Core Animation のレイヤーで描画 |
+| `RoninMahjong/App` | アプリの状態、設定、キャラクター、サウンド、振動 |
+| `RoninMahjong/Engine` | ゲームエンジンの実行とメッセージの変換 |
+| `RoninMahjong/Localization` | すべてのテキスト。言語ごとに1ファイル |
+| `RoninMahjong/Resources` | 画像、ボイス、効果音、ビルド済みのエンジン |
+| `core` | エンジン。TypeScript から `Resources/Engine/ronin-core.html` を生成 |
+| `tools/assets` | 画像と効果音を作成したスクリプト |
+
+## クレジット
+
+牌の画像は [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)（パブリックドメイン、CC0）のものです。キャラクターとボイスは Web 版のもので、AI で生成しました。
+
+## ライセンス
+
+[MIT](LICENSE)

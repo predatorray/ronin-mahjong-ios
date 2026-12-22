@@ -1,18 +1,72 @@
-# Ronin Mahjong for iPhone and iPad
+<div align="center">
+  <img src="docs/en/logo.webp" alt="Ronin Mahjong" height="160">
+  <h1>Ronin Mahjong for iPhone and iPad</h1>
+  <h3><em>Fair, serverless, peer-to-peer Japanese Riichi Mahjong, as a native iOS app</em></h3>
+</div>
 
-The iOS version of [Ronin Mahjong](https://github.com/predatorray/ronin-mahjong): riichi mahjong
-against bots, or online with friends. The two versions speak the same protocol, so people in the app
-and people in a browser can sit at the same table.
+<p align="center">
+  <i>The iOS version of <a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a>. It speaks the same protocol as the web version,<br>so friends in the app and friends in a browser can sit at the same table.</i>
+</p>
 
-* SwiftUI, landscape only, from iPhone SE to the 13-inch iPad. Needs iOS 17.
-* English, 简体中文, 繁體中文 and 日本語. The language follows the system and can be changed in the app.
-* Three strengths of bots. AI agents that need an API key are left out; one that a browser host has
-  seated still plays.
+<p align="center">
+  <img alt="iOS 17+" src="https://img.shields.io/badge/iOS%20%7C%20iPadOS-17%2B-f0407e">
+  <img alt="Xcode 16+" src="https://img.shields.io/badge/Xcode-16%2B-147efb">
+  <a href="https://github.com/predatorray/ronin-mahjong"><img alt="Web version" src="https://img.shields.io/badge/web-version-c8242b"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
+
+<p align="center">
+  <b>English</b> | <a href="README.zh-CN.md">简体中文</a> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a>
+</p>
+
+<h3 align="center"><a href="#run-it-on-your-iphone">📱 Run it on your iPhone</a> · <a href="https://www.predatorray.me/ronin-mahjong/">▶ Play the web version</a></h3>
+
+---
+
+<p align="center">
+  <img src="docs/en/home.webp" alt="Home page with the selected character">
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/en/table.webp" alt="The table, with riichi on offer"><br><sub>The table, with riichi on offer</sub></td>
+    <td width="50%" align="center"><img src="docs/en/room.webp" alt="Online room with a QR code for the open seat"><br><sub>Online room with a QR code for the open seat</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/en/characters.webp" alt="Choosing a character"><br><sub>Choosing a character</sub></td>
+    <td width="50%" align="center"><img src="docs/en/result.webp" alt="A winning hand"><br><sub>A winning hand</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/en/home-ipad.webp" alt="Home page on iPad"><br><sub>Home page on iPad</sub></td>
+    <td width="50%" align="center"><img src="docs/en/table-ipad.webp" alt="The table on iPad"><br><sub>The table on iPad</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Previews rendered from the app's code outside iOS. Fonts and small details differ on a device.</sub></p>
+
+## Features
+
+* **Play with anyone:** four humans, or any mix of humans and rule-based bots (easy / normal / hard).
+  Friends join from the app or from any browser.
+* **No game server.** Players talk to each other directly. The only servers involved are a PeerJS
+  signalling server and an optional TURN server.
+* **Nobody deals.** The wall is shuffled and dealt with encryption that every player takes part in, and
+  each hand is audited when it ends.
+* **Common online rules** (Tenhou / Mahjong Soul style), the same as in the web version. See its
+  [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md).
+* **Eight original anime-style characters.** The one you choose welcomes you on the home page and
+  answers a tap. Each has changing expressions and her own Japanese voice, and big calls get a cut-in.
+* **Made for touch:** tap a tile twice or swipe it up to discard, with vibration on iPhone.
+* **Landscape on every screen,** from iPhone SE to the 13-inch iPad.
+* **English, 简体中文, 繁體中文 and 日本語.** The language follows the system and can be changed on the home
+  page or in Settings.
+
+AI agents that need an API key are left out. One that a browser host has seated still plays.
 
 ## Run it on your iPhone
 
-You need a Mac with Xcode 16 or later (it has to support the iOS version on your phone) and an Apple
-ID. A paid developer account is not needed.
+The app is not on the App Store. You need a Mac with Xcode 16 or later (it has to support the iOS
+version on your phone) and an Apple ID. A paid developer account is not needed.
 
 1. Open `RoninMahjong.xcodeproj`.
 2. Select the project, then the **RoninMahjong** target, then **Signing & Capabilities**, and choose
@@ -25,40 +79,40 @@ ID. A paid developer account is not needed.
 
 With a free Apple ID the app stops opening after 7 days. Run it from Xcode again to renew it.
 
-The first online game asks for access to the local network. Allow it: without it, players on the same
-Wi-Fi may fail to connect to each other.
+## How to play
 
-## Online games
+* **Play vs bots:** seats you with three bots. Pick the game length and bot strength, then start.
+* **Host a room:** creates a room. Friends join with the link, the code or the QR code on the open
+  seat. The host can fill empty seats with bots.
+* **Join a room:** type the code or paste the invite link.
 
-The host's phone runs the bots, so it has to stay in the app. If the host switches to another app for
-more than a few seconds, the game waits and goes on when they come back. Guests can leave and return
-in the same way.
+Tap the name plate on the home page to change your name or character. In a room, the host taps a seat to
+choose a friend or a bot for it.
 
-By default players find each other through the free PeerJS cloud, as in the browser. Your own PeerJS
-and TURN servers can be entered in **Settings → Network**. Everybody in a room needs the same
-signalling server, and it has to support TLS.
+### Online games
 
-## How it is built
+* The first online game asks for access to the local network. Allow it: without it, players on the
+  same Wi-Fi may fail to connect to each other.
+* The host's phone runs the bots, so it has to stay in the app. If the host switches to another app
+  for more than a few seconds, the game waits and goes on when they come back. Guests can leave and
+  return in the same way.
+* Players find each other through the free PeerJS cloud, as in the browser. Your own PeerJS and TURN
+  servers can be entered in **Settings → Network**. Everybody in a room needs the same signalling
+  server, and it has to support TLS.
 
-| Path | What |
-|------|------|
-| `RoninMahjong/UI` | The screens, in SwiftUI. The tiles on the table are Core Animation layers. |
-| `RoninMahjong/App` | App state, settings, characters, sound and vibration |
-| `RoninMahjong/Engine` | Runs the game engine and translates its messages |
-| `RoninMahjong/Localization` | All texts, one file for each language |
-| `RoninMahjong/Resources` | Art, voices, sounds, and the built engine |
-| `core` | The engine: TypeScript, built into `Resources/Engine/ronin-core.html` |
-| `tools/assets` | Scripts that made the art and sounds |
+## How it works
 
 The rules, the bots and the network code are the ones of the web version, unchanged, in `core/vendor`.
 Every player in a game replays the same log of encrypted events and has to arrive at the same table,
 which a second implementation in Swift would put at risk. The app runs them in a hidden web view,
-which is also where WebRTC comes from. Everything you see is native.
+which is also where WebRTC comes from. Everything you see is native SwiftUI.
 
 Swift sends commands (`core/src/bridge.ts`, `EngineMessages.swift`) and gets back snapshots of the
-table (`core/src/snapshot.ts`, `Snapshot.swift`). When you change one side, change the other.
+table (`core/src/snapshot.ts`, `Snapshot.swift`). When you change one side, change the other. The
+protocol and its limits are described in the web version's
+[PROTOCOL.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/PROTOCOL.md).
 
-### Working on the engine
+## Development
 
 The built engine is part of the repository, so Xcode alone is enough unless you change `core`.
 
@@ -69,7 +123,7 @@ npm test
 npm run build
 ```
 
-To take over changes from the web version:
+To take over changes from a checkout of the web version next to this one:
 
 ```bash
 npm run sync -- ../../ronin-mahjong
@@ -82,11 +136,23 @@ of the web version after `npm ci && npx vite build`:
 node e2e/interop.mjs ../../ronin-mahjong
 ```
 
+### Project layout
+
+| Path | What |
+|------|------|
+| `RoninMahjong/UI` | The screens, in SwiftUI. The tiles on the table are Core Animation layers. |
+| `RoninMahjong/App` | App state, settings, characters, sound and vibration |
+| `RoninMahjong/Engine` | Runs the game engine and translates its messages |
+| `RoninMahjong/Localization` | All texts, one file for each language |
+| `RoninMahjong/Resources` | Art, voices, sounds, and the built engine |
+| `core` | The engine: TypeScript, built into `Resources/Engine/ronin-core.html` |
+| `tools/assets` | Scripts that made the art and sounds |
+
 ## Credits
 
-The tile artwork is from
-[FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) (public
-domain, CC0). The characters and their voices are those of the web version and are AI-generated.
+The tile artwork is from [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)
+(public domain, CC0). The characters and their voices are those of the web version and are
+AI-generated.
 
 ## License
 
