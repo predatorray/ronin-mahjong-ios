@@ -90,4 +90,4 @@ domain, CC0). The characters and their voices are those of the web version and a
 
 ## License
 
-MIT
+[MIT](LICENSE)
