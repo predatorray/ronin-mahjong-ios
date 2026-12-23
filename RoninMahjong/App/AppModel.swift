@@ -8,7 +8,7 @@ import UIKit
 final class AppModel {
     /// A panel over the current screen.
     enum Panel: Equatable {
-        case characters, join, settings, about, rules, menu
+        case characters, join, scan, invite, settings, about, rules, menu
         case seat(Int)
         case offline(Int)
         case newGame(Start)
@@ -52,6 +52,8 @@ final class AppModel {
     private let music = MusicPlayer()
     let engine: EngineHost
     private var engineUp = false
+    /// The room of an invitation that was opened before the app was ready to join it.
+    private var invited: String?
     private var openedAt = Date()
     private var backgroundedAt: Date?
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
@@ -74,6 +76,7 @@ final class AppModel {
             if Task.isCancelled { return }
         }
         started = true
+        followInvite()
     }
 
     var language: Language { settings.language ?? .detect() }
@@ -81,19 +84,6 @@ final class AppModel {
     var character: Character { .find(settings.avatar) }
     var playerName: String { settings.name.isEmpty ? localizer("home.defaultName") : settings.name }
     var table: TableState? { snapshot?.table }
-
-    /// The invitation a friend can open in the app or in any browser.
-    static func inviteLink(_ room: String) -> URL {
-        URL(string: "https://www.predatorray.me/ronin-mahjong/#/room/\(room)")!
-    }
-
-    /// The room code in what somebody typed or pasted: a bare code or an invite link.
-    static func roomCode(in text: String) -> String {
-        var code = Substring(text)
-        if let r = text.range(of: "/room/") ?? text.range(of: "/host/") { code = text[r.upperBound...] }
-        if let end = code.firstIndex(where: { "?#&/".contains($0) }) { code = code[..<end] }
-        return String(code.lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(16))
-    }
 
     // MARK: - Getting into a game and out of it
 
@@ -104,6 +94,48 @@ final class AppModel {
         } else {
             open(start)
         }
+    }
+
+    /// Go to the room that somebody invited to, from wherever the player is in the app.
+    func join(_ room: String) {
+        if let snapshot, snapshot.room == room {
+            panel = nil
+            if connectError != nil { reconnect() }
+        } else if snapshot == nil, saved?.room == room {
+            // joining anew would give up the player's seat
+            panel = nil
+            resume()
+        } else if snapshot.map({ wouldEnd($0) }) ?? (saved != nil) {
+            panel = .newGame(.join(room))
+        } else {
+            open(.join(room))
+        }
+    }
+
+    /// Whether leaving now ends a game, or the room of others.
+    private func wouldEnd(_ snapshot: Snapshot) -> Bool {
+        switch snapshot.screen {
+        case .connecting: return false
+        case .lobby: return snapshot.isHost && snapshot.connected > 1
+        case .table: return snapshot.table?.final == nil
+        }
+    }
+
+    /// The system opened the app with a link. That can also be what starts the app.
+    func opened(_ url: URL) {
+        guard let room = Invite.room(in: url.absoluteString) else { return }
+        // The link can come before the scene becomes active. Do what that does first: afterwards it
+        // would open the connection to the new room once more.
+        foregrounded()
+        invited = room
+        followInvite()
+    }
+
+    private func followInvite() {
+        // only the engine knows whether there is a saved game
+        guard started, engineUp, let room = invited else { return }
+        invited = nil
+        join(room)
     }
 
     func open(_ start: Start) {
@@ -175,13 +207,14 @@ final class AppModel {
             configure()
             // the engine had to start again in the middle of a game
             if snapshot != nil { engine.send(.resume) }
+            followInvite()
         case .snapshot(let new, let saved):
             self.saved = saved
             let old = snapshot
             if new != old { snapshot = new }
             if let new { changed(from: old, to: new) }
             if new?.screen != old?.screen { updateMusic() }
-            if new == nil, panel.map({ $0 == .menu || $0 == .rules || $0 == .leaveLobby || $0 == .endGame }) ?? false { panel = nil }
+            if new == nil, panel.map({ $0 == .menu || $0 == .rules || $0 == .invite || $0 == .leaveLobby || $0 == .endGame }) ?? false { panel = nil }
             UIApplication.shared.isIdleTimerDisabled = new != nil
         case .error(let text):
             print("engine:", text)
@@ -197,6 +230,8 @@ final class AppModel {
         } else {
             connectError = nil
         }
+        // the last seat was taken, or the game has started
+        if panel == .invite, new.lobby?.seats.contains(where: { $0 == nil }) != true { panel = nil }
         for call in new.calls where !(old?.calls.contains { $0.id == call.id } ?? false) {
             guard let table = new.table, let line = Character.Line(rawValue: call.line.rawValue) else { continue }
             feedback.speak(table.seats[call.seat].player.avatar, line, settings)
@@ -212,7 +247,7 @@ final class AppModel {
         if discards(table) > discards(before) { feedback.play(.discard, settings) }
         if table.seats[0].drawn != nil, before.seats[0].drawn == nil { feedback.play(.draw, settings) }
         if table.result != nil, before.result == nil {
-            panel = nil
+            if case .newGame = panel {} else { panel = nil }
             if table.result?.wins.contains(where: { $0.seat == 0 }) ?? false { feedback.play(.win, settings) }
         }
         if let prompt = table.prompt, prompt.id != before.prompt?.id { asked(prompt) }

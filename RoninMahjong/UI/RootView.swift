@@ -17,6 +17,7 @@ struct RootView: View {
         .defersSystemGestures(on: .bottom)
         .preferredColorScheme(.light)
         .dynamicTypeSize(.large)
+        .onOpenURL { model.opened($0) }
         .onChange(of: phase) { _, now in
             switch now {
             case .background: model.backgrounded()
@@ -98,20 +99,15 @@ struct PanelSwitch: View {
         switch panel {
         case .characters: CharacterPanel(model: model)
         case .join: JoinPanel(model: model)
+        case .scan: ScanPanel(model: model)
+        case .invite: InvitePanel(model: model)
         case .settings: SettingsPanel(model: model)
         case .about: AboutPanel(model: model)
         case .rules: RulesPanel(model: model)
         case .menu: TableMenu(model: model)
         case .seat(let index): SeatPanel(model: model, index: index)
         case .offline(let seat): offline(seat)
-        case .newGame(let start):
-            QuestionPanel(
-                title: t("home.replaceTitle"), text: t("home.replaceText"),
-                answers: [
-                    .init(title: t("common.cancel"), candy: .milk) { model.panel = nil },
-                    .init(title: t("home.replaceYes"), candy: .pink) { model.open(start) },
-                ],
-                close: { model.panel = nil })
+        case .newGame(let start): replace(start)
         case .leaveLobby:
             QuestionPanel(
                 title: t("lobby.leave"), text: t("lobby.leaveHost"),
@@ -129,6 +125,22 @@ struct PanelSwitch: View {
                 ],
                 close: { model.panel = nil })
         }
+    }
+
+    /// An invitation can be opened in the middle of a game; the other ways into one start from home.
+    private func replace(_ start: AppModel.Start) -> some View {
+        var title = t("home.replaceTitle"), yes = t("home.replaceYes")
+        if case .join(let room) = start {
+            title = t("home.joinTitle", ["code": room.uppercased()])
+            yes = t("home.join")
+        }
+        return QuestionPanel(
+            title: title, text: t(model.snapshot == nil ? "home.replaceText" : "home.replaceCurrent"),
+            answers: [
+                .init(title: t("common.cancel"), candy: .milk) { model.panel = nil },
+                .init(title: yes, candy: .pink) { model.open(start) },
+            ],
+            close: { model.panel = nil })
     }
 
     @ViewBuilder

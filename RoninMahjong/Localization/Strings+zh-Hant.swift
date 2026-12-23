@@ -15,8 +15,8 @@ extension Strings {
         "home.playLocalText": "立即與三位機器人對局",
         "home.hostText": "邀請好友一起玩",
         "home.joinRoom": "加入房間",
-        "home.joinRoomText": "輸入房號加入",
-        "home.joinHelp": "輸入房號，或貼上好友發來的邀請連結。用 App 或瀏覽器的好友都可以一起玩。",
+        "home.joinRoomText": "輸入房號或掃碼",
+        "home.joinHelp": "輸入房號，或貼上好友發來的邀請。如果好友就在身邊，可以直接掃描對方螢幕上的 QR Code。",
         "home.about": "關於",
         // settings
         "settings.tabGameplay": "遊戲",
@@ -220,6 +220,14 @@ extension Strings {
         "home.changeCharacter": "角色",
         "home.select": "選擇{name}",
         "home.defaultName": "玩家",
+        "home.scan": "掃描 QR Code",
+        "home.scanHelp": "將相機對準好友螢幕上的 QR Code",
+        "home.scanWrong": "這不是房間的 QR Code",
+        "home.cameraDenied": "要掃描 QR Code，請在「設定」中允許 App 使用相機。你也可以輸入房號加入。",
+        "home.cameraMissing": "相機無法使用，請輸入房號加入。",
+        "home.openSettings": "開啟「設定」",
+        "home.joinTitle": "加入房間 {code}？",
+        "home.replaceCurrent": "你將離開目前的房間或對局。",
         // hello
         "hello.0": "歡迎回來，{name}！來一局嗎？",
         "hello.1": "今天手氣一定很好！",
@@ -297,5 +305,8 @@ extension Strings {
         "table.useBot": "交給機器人",
         // lobby
         "lobby.scan": "掃碼加入",
+        "lobby.invite": "邀請好友",
+        "lobby.inviteHelp": "已安裝 App 的好友可以用 iPhone 相機掃描，或在 App 的「加入房間」中掃描，即可直接進入這個房間。",
+        "lobby.showQR": "顯示 QR Code",
     ]
 }

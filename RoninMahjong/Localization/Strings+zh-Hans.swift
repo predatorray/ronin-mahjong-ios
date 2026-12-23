@@ -15,8 +15,8 @@ extension Strings {
         "home.playLocalText": "立即与三位机器人对局",
         "home.hostText": "邀请好友一起玩",
         "home.joinRoom": "加入房间",
-        "home.joinRoomText": "输入房间号加入",
-        "home.joinHelp": "输入房间号，或粘贴好友发来的邀请链接。使用应用或浏览器的好友都可以一起玩。",
+        "home.joinRoomText": "输入房间号或扫码",
+        "home.joinHelp": "输入房间号，或粘贴好友发来的邀请。如果好友就在身边，可以直接扫描对方屏幕上的二维码。",
         "home.about": "关于",
         // settings
         "settings.tabGameplay": "游戏",
@@ -220,6 +220,14 @@ extension Strings {
         "home.changeCharacter": "角色",
         "home.select": "选择{name}",
         "home.defaultName": "玩家",
+        "home.scan": "扫描二维码",
+        "home.scanHelp": "将相机对准好友屏幕上的二维码",
+        "home.scanWrong": "这不是房间的二维码",
+        "home.cameraDenied": "要扫描二维码，请在“设置”中允许应用使用相机。你也可以输入房间号加入。",
+        "home.cameraMissing": "相机不可用，请输入房间号加入。",
+        "home.openSettings": "打开“设置”",
+        "home.joinTitle": "加入房间 {code}？",
+        "home.replaceCurrent": "你将离开当前的房间或对局。",
         // hello
         "hello.0": "欢迎回来，{name}！来一局吗？",
         "hello.1": "今天手气一定很好！",
@@ -297,5 +305,8 @@ extension Strings {
         "table.useBot": "交给机器人",
         // lobby
         "lobby.scan": "扫码加入",
+        "lobby.invite": "邀请好友",
+        "lobby.inviteHelp": "已安装应用的好友可以用 iPhone 相机扫描，或在应用的“加入房间”中扫描，即可直接进入这个房间。",
+        "lobby.showQR": "显示二维码",
     ]
 }

@@ -86,15 +86,20 @@ With a free Apple ID the app stops opening after 7 days. Run it from Xcode again
 ## How to play
 
 * **Play vs bots:** seats you with three bots. Pick the game length and bot strength, then start.
-* **Host a room:** creates a room. Friends join with the link, the code or the QR code on the open
-  seat. The host can fill empty seats with bots.
-* **Join a room:** type the code or paste the invite link.
+* **Host a room:** creates a room. A friend next to you scans the QR code on the open seat; tap it to
+  make it larger. Friends elsewhere get the invite link or the room code. The host can fill empty
+  seats with bots.
+* **Join a room:** open an invite link, scan the host's QR code with the iPhone camera or in the app,
+  or type the room code.
 
 Tap the name plate on the home page to change your name or character. In a room, the host taps a seat to
 choose a friend or a bot for it.
 
 ### Online games
 
+* Invite links and QR codes (`roninmahjong://room/…`) open the app and go straight to the room, so
+  they need the app. Friends in a browser enter the room code instead. Where a chat app does not let
+  you tap the link, copy the message and use **Paste** under **Join a room**.
 * The first online game asks for access to the local network. Allow it: without it, players on the
   same Wi-Fi may fail to connect to each other.
 * The host's phone runs the bots, so it has to stay in the app. If the host switches to another app

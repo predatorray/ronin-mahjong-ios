@@ -15,8 +15,8 @@ extension Strings {
         "home.playLocalText": "Three bots, right away",
         "home.hostText": "Invite your friends",
         "home.joinRoom": "Join a room",
-        "home.joinRoomText": "With a room code",
-        "home.joinHelp": "Type the room code, or paste the invite link your friend sent you. Friends can play in the app or in a browser.",
+        "home.joinRoomText": "Type or scan a code",
+        "home.joinHelp": "Type the room code or paste the invitation your friend sent you. If you are together, scan the QR code on their screen.",
         "home.about": "About",
         // settings
         "settings.tabGameplay": "Gameplay",
@@ -220,6 +220,14 @@ extension Strings {
         "home.changeCharacter": "Character",
         "home.select": "Choose {name}",
         "home.defaultName": "Player",
+        "home.scan": "Scan QR code",
+        "home.scanHelp": "Point the camera at the QR code on your friend's screen",
+        "home.scanWrong": "This QR code does not lead to a room",
+        "home.cameraDenied": "To scan a QR code, allow the app to use the camera in Settings. You can also join with the room code.",
+        "home.cameraMissing": "No camera is available. Join with the room code instead.",
+        "home.openSettings": "Open Settings",
+        "home.joinTitle": "Join room {code}?",
+        "home.replaceCurrent": "You will leave the room you are in or the game you are playing.",
         // hello
         "hello.0": "Welcome back, {name}! Shall we play?",
         "hello.1": "I have a good feeling about today!",
@@ -297,5 +305,8 @@ extension Strings {
         "table.useBot": "Let a bot play",
         // lobby
         "lobby.scan": "Scan to join",
+        "lobby.invite": "Invite friends",
+        "lobby.inviteHelp": "Friends who have the app can scan this with the iPhone camera, or in the app under “Join a room”. They come straight to this room.",
+        "lobby.showQR": "Show QR code",
     ]
 }
