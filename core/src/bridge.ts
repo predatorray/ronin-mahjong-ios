@@ -71,13 +71,14 @@ export class Bridge {
         s?.updateSettings(c.settings);
         return;
       case 'local':
-        clearSavedGame();
+        this.quit();
         return this.open({ mode: 'local', rig: c.rig });
       case 'host':
-        clearSavedGame();
+        this.quit();
         return this.open({ mode: 'online', room: c.room ?? randomRoomCode(), isHost: true });
       case 'join':
-        clearSavedGame();
+        // also from within another room, when the player opens an invitation there
+        this.quit();
         return this.open({ mode: 'online', room: c.room, isHost: false });
       case 'resume': {
         const g = this.saved();
@@ -88,7 +89,8 @@ export class Bridge {
         if (!s) clearSavedGame();
         return this.changed();
       case 'leave':
-        return this.leave();
+        this.quit();
+        return this.changed();
       case 'pause':
         // home, but the game can be continued with 'resume'
         this.remember();
@@ -186,7 +188,8 @@ export class Bridge {
     this.session = null;
   }
 
-  private leave() {
+  /** Get out of the game for good. */
+  private quit() {
     const s = this.session;
     this.session = null;
     if (this.retryTimer) clearTimeout(this.retryTimer);
@@ -200,7 +203,6 @@ export class Bridge {
         setTimeout(() => s.close(), 400);
       } else s.close();
     }
-    this.changed();
   }
 
   /** Keep the saved game in step with the running one. */

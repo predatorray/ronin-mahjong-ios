@@ -111,7 +111,7 @@ export class GameSession {
       this.hostAutomation();
       this.changed();
     });
-    if (this.bus instanceof MeshBus) this.followMesh(this.bus, opts.peers ?? []);
+    if (this.bus instanceof MeshBus) this.followMesh(this.bus, opts.peers ?? [], this.isHost && !opts.resume);
     this.client.start();
     if (opts.mode === 'local' && !this.replaying) this.setUpLocal();
   }
@@ -124,12 +124,13 @@ export class GameSession {
     void this.publish({ t: 'rules', peer: 'local', rules: this.settings.rules });
   }
 
-  private followMesh(bus: MeshBus, peers: string[]) {
+  private followMesh(bus: MeshBus, peers: string[], newRoom: boolean) {
     bus.onStatus((st) => {
       const wasReady = this.meshStatus?.ready;
       this.meshStatus = st;
       if (st.ready && !wasReady) {
         if (this.quietUntil === Infinity) this.quietUntil = Date.now() + QUIET_MS;
+        if (newRoom) meshOf(bus)?.raftNode?.becomeCandidate();
         void this.publish({ t: 'join', peer: bus.localPeer, name: this.settings.name, avatar: this.settings.avatar });
         if (this.isHost) {
           void this.publish({ t: 'rules', peer: bus.localPeer, rules: this.settings.rules });
@@ -379,7 +380,22 @@ interface Transport {
   peer?: { disconnected: boolean; destroyed: boolean; reconnect(): void; socket?: { send(m: { type: string; dst: string }): void } };
 }
 
-/** The PeerJS transport inside the mesh, which MeshBus does not expose. */
+interface Mesh {
+  transport?: Transport;
+  /**
+   * The log accepts nothing without a leader, and a node waits 2.5 to 5 s for one before it stands
+   * for election. In a room that did not exist until now there is nobody to wait for, and alone it
+   * wins at once. Never call this in a room that others may be in.
+   */
+  raftNode?: { becomeCandidate(): void };
+}
+
+/** What is inside the mesh, which MeshBus does not expose. */
+function meshOf(bus: MeshBus): Mesh | undefined {
+  return (bus as unknown as { mesh?: Mesh }).mesh;
+}
+
+/** The PeerJS transport. */
 function transportOf(bus: MeshBus): Transport | undefined {
-  return (bus as unknown as { mesh?: { transport?: Transport } }).mesh?.transport;
+  return meshOf(bus)?.transport;
 }
