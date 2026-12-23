@@ -1,4 +1,6 @@
 <div align="center">
+  <img src="https://github.com/predatorray/ronin-mahjong/raw/main/docs/logo.webp" alt="Ronin Mahjong" height="100">
+  <br>
   <img src="docs/en/logo.webp" alt="Ronin Mahjong" height="160">
   <h1>Ronin Mahjong for iPhone and iPad</h1>
   <h3><em>Fair, serverless, peer-to-peer Japanese Riichi Mahjong, as a native iOS app</em></h3>
