@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_RULES } from '../vendor/engine/rules';
 import { kindOf } from '../vendor/engine/tiles';
 import { buildDeck } from '../vendor/test-support/rig';
 import { Bridge, Command, Message } from '../src/bridge';
+import { MIN_THINK_MS } from '../src/pacedBot';
 import type { Settings } from '../src/session';
 import { Snapshot, TableView, meldView } from '../src/snapshot';
 import { installPersistentSession } from '../src/storage';
@@ -48,6 +49,7 @@ beforeEach(() => {
   Object.defineProperty(globalThis, 'localStorage', { value: disk, configurable: true });
   installPersistentSession();
 });
+afterEach(() => void vi.unstubAllGlobals());
 
 /** An app on the other end of the bridge. */
 class App {
@@ -201,6 +203,46 @@ describe('a local game through the bridge', () => {
     await app.until(() => app.snap.calls.length > 0);
     expect(app.snap.calls[0]).toMatchObject({ seat: 0, line: 'riichi' });
     await app.until(() => app.table.waits.length === 2);
+  });
+
+  it.each([
+    { winners: 2, left: '258m147p369s3456z' },
+    { winners: 3, left: '46m34577p234678s' }, // aborts the hand
+  ])('shows one ron at a time when $winners players win on a discard', async ({ winners, left }) => {
+    // calls stay on the screen for seconds: let that time pass faster
+    const wait = setTimeout;
+    vi.stubGlobal('setTimeout', (f: () => void, ms = 0) => wait(f, ms > 1000 ? ms / 20 : ms));
+    // the bots with 46m wait for the 5m that the player draws
+    const wall = buildDeck({ hands: ['189m258p369s1234z', '46m234567p34588s', '46m345678p67822s', left], live: '5m' });
+    const app = new App();
+    await app.startLocal({ 1: wall });
+    const { prompt, seats } = app.table;
+    const from = app.messages.length;
+    app.send({ cmd: 'act', prompt: prompt!.id, action: { type: 'discard', index: seats[0].drawn!.i, riichi: false } });
+    await app.until(() => !!app.table.result && app.snap.calls.length === 0);
+
+    const shown = app.messages.slice(from).flatMap((m) => (m.type === 'snapshot' ? [m.snapshot!.calls] : []));
+    const first = shown.findIndex((c) => c.length > 0);
+    const last = shown.findLastIndex((c) => c.length > 0);
+    // never two at once, and no gap in which the app would open the result
+    expect(shown.slice(first, last + 1).every((c) => c.length === 1 && c[0].line === 'ron')).toBe(true);
+    const callers = [...new Map(shown.flat().map((c) => [c.id, c.seat])).values()];
+    expect(callers.sort()).toEqual([1, 2, 3].slice(0, winners));
+    const r = app.table.result!;
+    if (winners === 2) expect(r.wins.map((w) => w.seat)).toEqual([1, 2]);
+    else expect(r.draw).toBe('sanchahou');
+  });
+
+  it('gives bots time to think, also when the speed changes during a game', async () => {
+    const app = new App();
+    await app.startLocal({ 1: SLOW_WALL });
+    app.send({ cmd: 'configure', settings: { ...settings, botDelayMs: 1 } });
+    const { prompt, seats } = app.table;
+    const start = Date.now();
+    app.send({ cmd: 'act', prompt: prompt!.id, action: { type: 'discard', index: seats[0].drawn!.i, riichi: false } });
+    await app.until(() => app.table.seats[1].discards.length > 0);
+    expect(Date.now() - start).toBeGreaterThanOrEqual(MIN_THINK_MS - 5);
+    app.bridge.session!.close();
   });
 
   it('keeps the log of a long game well inside the storage limit', async () => {

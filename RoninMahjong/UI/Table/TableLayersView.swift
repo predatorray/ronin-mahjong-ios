@@ -2,7 +2,42 @@ import QuartzCore
 import SwiftUI
 import UIKit
 
-/// Draws the table with its tiles. Every visible side of a tile is a layer with its own perspective
+/// The bare table. Apart from the tiles, so that the scoreboard can lie between the two.
+struct TableMatView: UIViewRepresentable {
+    var camera: TableCamera
+
+    func makeUIView(context: Context) -> TableMatUIView { TableMatUIView() }
+
+    func updateUIView(_ view: TableMatUIView, context: Context) { view.show(camera) }
+}
+
+final class TableMatUIView: UIView {
+    private let mat = CALayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        mat.anchorPoint = .zero
+        mat.bounds = CGRect(x: 0, y: 0, width: 1024, height: 1024)
+        mat.contents = Art.uiImage("table_mat").cgImage
+        mat.minificationFilter = .trilinear
+        layer.addSublayer(mat)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ camera: TableCamera) {
+        let e = TableScene.edge
+        let step = e * 2 / 1024
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        mat.transform = camera.transform(origin: Vector(-e, e), right: Vector(step, 0), down: Vector(0, -step))
+        CATransaction.commit()
+    }
+}
+
+/// Draws the tiles on the table. Every visible side of a tile is a layer with its own perspective
 /// transform; Core Animation does the rest on the GPU.
 struct TableLayersView: UIViewRepresentable {
     var scene: TableScene
@@ -17,7 +52,6 @@ struct TableLayersView: UIViewRepresentable {
 }
 
 final class TableUIView: UIView {
-    private let mat = CALayer()
     private let shadows = CALayer()
     private let tiles = CALayer()
     private var pieces: [Int: PieceLayer] = [:]
@@ -27,11 +61,7 @@ final class TableUIView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        mat.anchorPoint = .zero
-        mat.bounds = CGRect(x: 0, y: 0, width: 1024, height: 1024)
-        mat.contents = Art.uiImage("table_mat").cgImage
-        mat.minificationFilter = .trilinear
-        for l in [mat, shadows, tiles] { layer.addSublayer(l) }
+        for l in [shadows, tiles] { layer.addSublayer(l) }
     }
 
     @available(*, unavailable)
@@ -45,11 +75,6 @@ final class TableUIView: UIView {
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        if moved {
-            let e = TableScene.edge
-            let step = e * 2 / 1024
-            mat.transform = camera.transform(origin: Vector(-e, e), right: Vector(step, 0), down: Vector(0, -step))
-        }
         var gone = pieces
         let eye = camera.position
         // what is further away is drawn first

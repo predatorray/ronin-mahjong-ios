@@ -276,6 +276,7 @@ extension Strings {
         "table.gettingReady": "Getting the tiles ready…",
         // result
         "result.next": "Next hand",
+        "result.nextWinner": "Next winner",
         "result.seeFinal": "Final result",
         // error
         "error.connectTitle": "Can't reach the room",

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The end of a hand: who won with what, or who was one tile away, and the new scores.
+/// The end of a hand: who won with what, or who was one tile away, and the new scores. When several
+/// players won on the same discard, each of them gets a page.
 struct ResultView: View {
     @Bindable var model: AppModel
     var table: TableState
@@ -11,15 +12,25 @@ struct ResultView: View {
 
     /// Moves on by itself, so that nobody has to wait for a player who is away.
     private static let patience: TimeInterval = 30
+    /// How much of that goes to every winner before the last one.
+    private static let pagePatience: TimeInterval = 10
+    /// When this page opened, and which of the winners it shows.
     @State private var opened = Date()
+    @State private var page = 0
     @State private var shown = false
     @Environment(\.metrics) private var m
     @Environment(\.localizer) private var t
 
     private var style: AppSettings.TileStyle { model.settings.tileStyle }
 
+    private var win: HandResult.Win? { result.wins.indices.contains(page) ? result.wins[page] : nil }
+    private var moreWinners: Bool { page + 1 < result.wins.count }
+    private var patience: TimeInterval {
+        moreWinners ? ResultView.pagePatience : ResultView.patience - ResultView.pagePatience * Double(max(0, result.wins.count - 1))
+    }
+
     var body: some View {
-        let winner = result.wins.first.map { Character.find(table.seats[$0.seat].player.avatar) }
+        let winner = win.map { Character.find(table.seats[$0.seat].player.avatar) }
         let width = min(m.size.width - m.sideInset * 2, m(760))
         let bust = winner == nil ? 0 : width * 0.24
         ZStack {
@@ -33,6 +44,8 @@ struct ResultView: View {
                         .frame(width: bust, height: m.size.height, alignment: m.roomy ? .bottom : .top)
                         .offset(x: shown ? -m(8) : -m(60))
                         .allowsHitTesting(false)
+                        .id(page)
+                        .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity), removal: .opacity))
                 }
                 card
                     .frame(width: width - bust)
@@ -43,16 +56,24 @@ struct ResultView: View {
         .clipped()
         .onAppear {
             withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { shown = true }
-            if let win = result.wins.first { model.feedback.speak(table.seats[win.seat].player.avatar, .win, model.settings) }
+            cheer()
         }
-        .task(id: table.hand) {
-            try? await Task.sleep(for: .seconds(ResultView.patience))
+        .onChange(of: page) { cheer() }
+        .task(id: [table.hand, page]) {
+            try? await Task.sleep(for: .seconds(patience))
             if !Task.isCancelled { next() }
         }
     }
 
+    private func cheer() {
+        if let win { model.feedback.speak(table.seats[win.seat].player.avatar, .win, model.settings) }
+    }
+
     private func next() {
-        if last { showStandings() } else if result.waitingForMe { model.ready() }
+        if moreWinners {
+            opened = Date()
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { page += 1 }
+        } else if last { showStandings() } else if result.waitingForMe { model.ready() }
     }
 
     private var card: some View {
@@ -77,6 +98,7 @@ struct ResultView: View {
     private var header: some View {
         HStack(spacing: m(10)) {
             Pill(text: t("result.header", ["wind": t.wind(result.roundWind), "kyoku": result.kyoku, "honba": result.honba]), color: .plum, size: 11)
+            if result.wins.count > 1 { Pill(text: "\(page + 1)/\(result.wins.count)", color: .rose, size: 11) }
             Text(title)
                 .font(.cute(m(18), .heavy))
                 .lineLimit(1)
@@ -94,12 +116,7 @@ struct ResultView: View {
     }
 
     private var title: String {
-        guard let win = result.wins.first else { return t("draw.\(result.draw ?? "aborted")") }
-        if result.wins.count > 1 { return t("result.ron") + " ×\(result.wins.count)" }
-        return winTitle(win)
-    }
-
-    private func winTitle(_ win: HandResult.Win) -> String {
+        guard let win else { return t("draw.\(result.draw ?? "aborted")") }
         let name = table.seats[win.seat].player.name
         guard let from = win.from else { return t("result.winsTsumo", ["name": name]) }
         return t("result.winsRon", ["name": name, "from": table.seats[from].player.name])
@@ -108,12 +125,7 @@ struct ResultView: View {
     private var details: some View {
         VStack(spacing: m(10)) {
             if let note = result.note { Text(note).font(.cute(m(12))).foregroundStyle(Color(hex: 0xc26a07)) }
-            ForEach(result.wins.indices, id: \.self) { i in
-                if result.wins.count > 1 {
-                    Text(winTitle(result.wins[i])).font(.cute(m(14), .heavy)).frame(maxWidth: .infinity, alignment: .leading)
-                }
-                WinDetails(win: result.wins[i], result: result, table: table, style: style, alone: result.wins.count == 1)
-            }
+            if let win { WinDetails(win: win, result: result, table: table, style: style).id(page) }
             if result.type == .draw { draw }
         }
         .frame(maxWidth: .infinity)
@@ -172,12 +184,12 @@ struct ResultView: View {
     private var footer: some View {
         HStack(spacing: m(12)) {
             Spacer()
-            if last || result.waitingForMe {
+            if moreWinners || last || result.waitingForMe {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let left = max(0, Int((ResultView.patience - context.date.timeIntervalSince(opened)).rounded(.up)))
+                    let left = max(0, Int((patience - context.date.timeIntervalSince(opened)).rounded(.up)))
                     Text(t("result.continuing", ["s": left])).font(.cute(m(12), .semibold)).foregroundStyle(Color.plumSoft)
                 }
-                CandyButton(title: t(last ? "result.seeFinal" : "result.next"), symbol: "chevron.right", size: 16, symbolLast: true, action: next)
+                CandyButton(title: t(moreWinners ? "result.nextWinner" : last ? "result.seeFinal" : "result.next"), symbol: "chevron.right", size: 16, symbolLast: true, action: next)
             } else {
                 ProgressView().tint(.rose)
                 Text(t("result.waiting")).font(.cute(m(13))).foregroundStyle(Color.plumSoft)
@@ -193,8 +205,6 @@ private struct WinDetails: View {
     var result: HandResult
     var table: TableState
     var style: AppSettings.TileStyle
-    /// The only winner of the hand: there is room to show it larger.
-    var alone: Bool
     @Environment(\.metrics) private var m
     @Environment(\.localizer) private var t
 
@@ -222,7 +232,7 @@ private struct WinDetails: View {
 
     var body: some View {
         let lines = lines
-        let large = alone && lines.count <= 8
+        let large = lines.count <= 8
         VStack(alignment: .leading, spacing: m(large ? 14 : 8)) {
             ViewThatFits(in: .horizontal) {
                 ForEach([36.0, 33, 30, 28, 25, 22, 19, 16].filter { large || $0 < 30 }, id: \.self) { size in

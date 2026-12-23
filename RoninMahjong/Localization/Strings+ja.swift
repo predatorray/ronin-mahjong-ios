@@ -276,6 +276,7 @@ extension Strings {
         "table.gettingReady": "牌を準備しています…",
         // result
         "result.next": "次の局へ",
+        "result.nextWinner": "次の和了へ",
         "result.seeFinal": "最終結果へ",
         // error
         "error.connectTitle": "ルームに接続できません",

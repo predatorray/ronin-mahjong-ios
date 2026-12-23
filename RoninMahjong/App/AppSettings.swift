@@ -5,11 +5,12 @@ struct AppSettings: Codable, Equatable {
     enum TileStyle: String, Codable, CaseIterable { case ivory, black }
     enum BotSpeed: String, Codable, CaseIterable {
         case fast, normal, slow
+        /// How long bots think on average. The engine makes them take at least a second.
         var delayMs: Int {
             switch self {
-            case .fast: return 250
-            case .normal: return 800
-            case .slow: return 1500
+            case .fast: return 1000
+            case .normal: return 1700
+            case .slow: return 2700
             }
         }
     }

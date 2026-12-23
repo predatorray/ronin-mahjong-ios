@@ -41,17 +41,17 @@ struct CenterPanel: View {
     private func score(_ seat: SeatState) -> some View {
         HStack(spacing: 7) {
             Text(t.windLetter(seat.wind))
-                .font(.cute(19, .heavy))
+                .font(.cute(21, .heavy))
                 .foregroundStyle(seat.wind == 0 ? .white : Color.plum)
-                .frame(width: 28, height: 28)
+                .frame(width: 30, height: 30)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(seat.wind == 0 ? Color.rose : Color(hex: 0xf6dfe9)))
             Text(String(seat.score))
-                .font(.cute(25, .heavy))
+                .font(.cute(28, .heavy))
                 .monospacedDigit()
                 .foregroundStyle(seat.active ? Color.plum : .white)
         }
         .padding(.horizontal, 10)
-        .frame(width: 150, height: 40)
+        .frame(width: 164, height: 42)
         .background {
             if seat.active {
                 Capsule()

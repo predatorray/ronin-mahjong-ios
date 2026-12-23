@@ -18,9 +18,11 @@ struct TableView: View {
         let layout = TableLayout(m, melds: table.seats[0].melds, right: table.seats[1].melds)
         ZStack(alignment: .topLeading) {
             backdrop
-            TableLayersView(scene: TableScene(table), camera: layout.camera, style: style)
+            TableMatView(camera: layout.camera)
                 .frame(width: m.size.width, height: m.size.height)
             center(layout.camera)
+            TableLayersView(scene: TableScene(table), camera: layout.camera, style: style)
+                .frame(width: m.size.width, height: m.size.height)
             plates(layout)
             corners
             if !table.spectating {
@@ -50,10 +52,10 @@ struct TableView: View {
     }
 
     private func center(_ camera: TableCamera) -> some View {
-        let c = TableScene.core
-        let step = c * 2 / CenterPanel.side
+        let half = TableScene.panel
+        let step = half * 2 / CenterPanel.side
         return CenterPanel(table: table)
-            .projectionEffect(ProjectionTransform(camera.transform(origin: Vector(-c, c), right: Vector(step, 0), down: Vector(0, -step))))
+            .projectionEffect(ProjectionTransform(camera.transform(origin: TableScene.panelCenter + Vector(-half, half), right: Vector(step, 0), down: Vector(0, -step))))
     }
 
     // MARK: - Players

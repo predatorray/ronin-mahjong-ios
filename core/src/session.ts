@@ -13,6 +13,7 @@ import { GameClient, SessionSecretStore } from '../vendor/session/client';
 import type { Decider } from '../vendor/session/decider';
 import { HumanDecider } from '../vendor/session/human';
 import { openLocalBus } from './localBus';
+import { PacedBot } from './pacedBot';
 
 /** Characters in the order bots are picked; the app knows how to draw and name them. */
 export const CHARACTER_IDS = ['sakura', 'yuki', 'rin', 'akane', 'mei', 'hana', 'kaede', 'aoi'];
@@ -23,7 +24,7 @@ export interface Settings {
   /** character names in the language of this device, for the bots */
   botNames: Record<string, string>;
   rules: RuleConfig;
-  /** delay before bots act (ms) */
+  /** how long bots think on average (ms); see PacedBot */
   botDelayMs: number;
   autoRiichiDiscard: boolean;
   network: NetworkSettings;
@@ -63,6 +64,8 @@ export class GameSession {
   readonly isHost: boolean;
   readonly humans = new Map<Seat, HumanDecider>();
   calls: Call[] = [];
+  /** The ron on show and the ones that wait for their turn: several players can win on one discard. */
+  private rons: Call[] = [];
   meshStatus: MeshStatus | null = null;
   private seatedOnce = false;
   private seatsInFlight: { json: string; at: number } | null = null;
@@ -317,7 +320,7 @@ export class GameSession {
       this.humans.set(seat, h);
       return h;
     }
-    return new BotDecider((info.botLevel ?? 'normal') as BotLevel, undefined, this.settings.botDelayMs);
+    return new PacedBot(new BotDecider((info.botLevel ?? 'normal') as BotLevel), () => this.settings.botDelayMs);
   }
 
   // --- calls -------------------------------------------------------------------
@@ -347,9 +350,20 @@ export class GameSession {
 
   private addCall(seat: Seat, line: LineKey) {
     const c: Call = { id: ++callId, seat, line };
-    this.calls = [...this.calls.filter((x) => x.seat !== seat), c];
+    if (line !== 'ron') return this.showCall(c);
+    this.rons.push(c);
+    if (this.rons.length === 1) this.showCall(c);
+  }
+
+  private showCall(c: Call) {
+    this.calls = [...this.calls.filter((x) => x.seat !== c.seat), c];
     setTimeout(() => {
       this.calls = this.calls.filter((x) => x.id !== c.id);
+      if (this.rons[0] === c) {
+        this.rons.shift();
+        // in the same step, so that the app never sees a moment without calls and opens the result
+        if (this.rons.length) this.showCall(this.rons[0]);
+      }
       this.changed();
     }, CALL_MS);
   }

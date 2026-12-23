@@ -126,8 +126,13 @@ struct TableScene {
 
     var pieces: [Piece] = []
 
-    /// Half the side of the square in the middle.
+    /// Half the side of the square between the ponds.
     static let core: CGFloat = 3.0
+    /// Half the side of the scoreboard, and where its centre is. Seen from behind the player, the
+    /// tiles in the nearest pond stand in front of a strip of the table beyond them (0.7 wide at the
+    /// largest tilt). The scoreboard keeps out of it, with room for the player's riichi stick.
+    static let panel: CGFloat = 2.7
+    static let panelCenter = Vector(0, 0.3)
     /// How far the ponds and the hands of the others are from the centre.
     static let pond: CGFloat = core + 0.42
     static let rack: CGFloat = 8.75
@@ -156,7 +161,7 @@ struct TableScene {
                 addMelds(p, seat.melds, shine: shine)
             }
             if seat.riichi {
-                let at = Vector(0, -TableScene.core - 0.2, 0.05).turned(p)
+                let at = TableScene.panelCenter + Vector(0, -TableScene.panel - 0.18, 0.05).turned(p)
                 pieces.append(Piece(id: 1000 + p, kind: .stick, pose: TilePose(
                     center: at, right: Vector(1, 0).turned(p), up: Vector(0, 1).turned(p), out: Vector(0, 0, 1))))
             }

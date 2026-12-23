@@ -276,6 +276,7 @@ extension Strings {
         "table.gettingReady": "正在准备牌山…",
         // result
         "result.next": "下一局",
+        "result.nextWinner": "下一位赢家",
         "result.seeFinal": "查看最终结果",
         // error
         "error.connectTitle": "无法连接房间",
