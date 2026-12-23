@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Decides what is on the screen: home, connecting, lobby or table, and the panel over it.
+/// Decides what is on the screen: splash, home, connecting, lobby or table, and the panel over it.
 struct RootView: View {
     @Bindable var model: AppModel
     @Environment(\.scenePhase) private var phase
@@ -42,11 +42,14 @@ struct RootView: View {
         .environment(\.locale, Locale(identifier: model.language.rawValue))
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: model.panel)
         .animation(.easeInOut(duration: 0.3), value: model.snapshot?.screen)
+        .animation(.easeInOut(duration: 0.35), value: model.started)
     }
 
     @ViewBuilder
     private var screen: some View {
-        if let snapshot = model.snapshot {
+        if !model.started {
+            SplashView(model: model).transition(.opacity)
+        } else if let snapshot = model.snapshot {
             switch snapshot.screen {
             case .connecting:
                 ConnectingView(model: model, room: snapshot.room ?? "").transition(.opacity)

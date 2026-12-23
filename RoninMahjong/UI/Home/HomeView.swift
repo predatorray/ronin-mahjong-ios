@@ -7,6 +7,12 @@ struct HomeView: View {
     @Environment(\.metrics) private var m
     @Environment(\.localizer) private var t
 
+    /// Everything the page shows, to be decoded before it opens.
+    static func art(_ character: Character, _ language: Language) -> [String] {
+        ["art_rays", "art_hills", "art_emblem", "art_clouds", "art_branch", "art_petal1", "art_petal2",
+         "char_\(character.id)_bust", "logo_\(language.rawValue)", "tile_ivory_chun", "tile_ivory_hatsu", "tile_ivory_ton"]
+    }
+
     var body: some View {
         let focus: CGFloat = m.roomy ? 0.29 : 0.3
         ZStack(alignment: .topLeading) {

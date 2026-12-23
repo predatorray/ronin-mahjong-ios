@@ -32,6 +32,8 @@ final class AppModel {
 
     private(set) var snapshot: Snapshot?
     private(set) var saved: SavedGame?
+    /// False while the splash screen is up.
+    private(set) var started = false
     var panel: Panel?
     /// Set when the player gave up on a room that could not be reached.
     private(set) var connectError: String?
@@ -42,6 +44,7 @@ final class AppModel {
 
     let feedback = Feedback()
     let engine: EngineHost
+    private var engineUp = false
     private var openedAt = Date()
     private var backgroundedAt: Date?
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
@@ -51,6 +54,19 @@ final class AppModel {
         engine = EngineHost()
         engine.onMessage = { [weak self] in self?.received($0) }
         engine.load()
+    }
+
+    /// Get ready for the home page: its art, and the engine, which knows whether there is a game to
+    /// continue. The home page also works before the engine does, so do not wait for that forever.
+    func start() async {
+        let opened = Date()
+        await Art.preload(HomeView.art(character, language))
+        // long enough to see the logo rather than a flicker
+        while Date().timeIntervalSince(opened) < (engineUp ? 0.9 : 6) {
+            try? await Task.sleep(for: .milliseconds(50))
+            if Task.isCancelled { return }
+        }
+        started = true
     }
 
     var language: Language { settings.language ?? .detect() }
@@ -148,6 +164,7 @@ final class AppModel {
         switch message {
         case .hello(let saved):
             self.saved = saved
+            engineUp = true
             configure()
             // the engine had to start again in the middle of a game
             if snapshot != nil { engine.send(.resume) }

@@ -173,14 +173,32 @@ enum Art {
 
     static func uiImage(_ name: String) -> UIImage {
         if let image = cache[name] { return image }
-        for type in ["webp", "png"] {
-            if let url = Bundle.main.url(forResource: name, withExtension: type), let image = UIImage(contentsOfFile: url.path) {
-                cache[name] = image
-                return image
-            }
+        guard let image = read(name) else {
+            assertionFailure("no image \(name)")
+            return UIImage()
         }
-        assertionFailure("no image \(name)")
-        return UIImage()
+        cache[name] = image
+        return image
+    }
+
+    /// Reads and decodes images away from the main thread, so that animations keep running.
+    static func preload(_ names: [String]) async {
+        await withTaskGroup(of: (String, UIImage?).self) { group in
+            for name in names where cache[name] == nil {
+                group.addTask(priority: .userInitiated) {
+                    let image = read(name)
+                    return (name, image?.preparingForDisplay() ?? image)
+                }
+            }
+            for await (name, image) in group where cache[name] == nil { cache[name] = image }
+        }
+    }
+
+    nonisolated private static func read(_ name: String) -> UIImage? {
+        for type in ["webp", "png"] {
+            if let url = Bundle.main.url(forResource: name, withExtension: type), let image = UIImage(contentsOfFile: url.path) { return image }
+        }
+        return nil
     }
 
     static func image(_ name: String) -> Image { Image(uiImage: uiImage(name)) }
