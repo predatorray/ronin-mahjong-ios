@@ -1,15 +1,16 @@
 <div align="center">
   <img src="docs/zh-Hans/logo.webp" alt="Ronin Mahjong" height="160">
-  <h1>浪人麻将 iPhone / iPad 版</h1>
-  <h3><em>公平、无服务器、点对点的日本立直麻将，原生 iOS 应用</em></h3>
+  <h1>浪人麻将 iPhone / iPad / Mac 版</h1>
+  <h3><em>公平、无服务器、点对点的日本立直麻将，原生应用</em></h3>
 </div>
 
 <p align="center">
-  <i><a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a> 的 iOS 版，与网页版使用相同的协议，<br>用 App 的朋友和用浏览器的朋友可以坐在同一桌。</i>
+  <i><a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a> 的 App 版，与网页版使用相同的协议，<br>用 App 的朋友和用浏览器的朋友可以坐在同一桌。</i>
 </p>
 
 <p align="center">
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS%20%7C%20iPadOS-17%2B-f0407e">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-8a5cc2">
   <img alt="Xcode 16+" src="https://img.shields.io/badge/Xcode-16%2B-147efb">
   <a href="https://github.com/predatorray/ronin-mahjong"><img alt="网页版" src="https://img.shields.io/badge/web-version-c8242b"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
@@ -19,7 +20,7 @@
   <a href="README.md">English</a> | <b>简体中文</b> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a>
 </p>
 
-<h3 align="center"><a href="#在-iphone-上运行">📱 在 iPhone 上运行</a> · <a href="https://www.predatorray.me/ronin-mahjong/">▶ 玩网页版</a></h3>
+<h3 align="center"><a href="#在-mac-上运行">💻 在 Mac 上运行</a> · <a href="#在-iphone-上运行">📱 在 iPhone 上运行</a> · <a href="https://www.predatorray.me/ronin-mahjong/">▶ 玩网页版</a></h3>
 
 ---
 
@@ -51,12 +52,23 @@
 * **没有发牌人**：洗牌和发牌都经过加密，由所有玩家共同完成，每局结束后还会进行审计。
 * **主流线上规则**（天凤／雀魂风格）：与网页版完全一致，详见网页版的 [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md)（英文）。
 * **八位原创动漫风格角色**：你选择的角色会在主界面迎接你，点一下还会回应。每位角色都有会变换的表情和专属日语语音，重要的宣言会播放特写动画。
-* **为触屏设计**：连点两次或向上滑动即可出牌，在 iPhone 上还有振动反馈。
+* **为触屏设计**：连点两次或向上滑动即可出牌，在 iPhone 上还有振动反馈。在 Mac 上则是点按两次或向上拖动。
 * **日式背景音乐**：对局中播放，可在 **设置 → 声音** 中从五首曲子里选择，也可以关闭。
-* **全程横屏**：从 iPhone SE 到 13 英寸 iPad 都能适配。
+* **全程横屏**：从 iPhone SE 到 13 英寸 iPad 都能适配，在 Mac 上窗口大小可以随意调整。
 * **支持 English、简体中文、繁體中文和日本語**：默认跟随系统语言，可在主界面或设置中切换。
 
 本版本去掉了需要 API 密钥的 AI 代理。如果浏览器房主安排了 AI 代理入座，它仍可照常参与对局。
+
+## 在 Mac 上运行
+
+需要 macOS 14 或更高版本，Apple 芯片和 Intel 机型均可，不需要 Xcode 或 Apple ID。
+
+1. 从[最新版本](https://github.com/predatorray/ronin-mahjong-ios/releases/latest)下载 `RoninMahjong-mac-….zip`。
+2. 解压后，把 **RoninMahjong** 移到 **应用程序** 文件夹。
+3. 打开应用。由于应用没有经过 Apple 公证，macOS 会阻止它打开，关闭提示即可。
+4. 前往 **系统设置 → 隐私与安全性**，向下滚动到 **安全性**，点击 **仍要打开**。这个按钮只在尝试打开应用后的约一小时内显示。
+
+之后就可以像其他应用一样直接打开。如果想自己构建，请按下文用 Xcode 打开项目，并选择 **My Mac (Mac Catalyst)** 作为运行目标。
 
 ## 在 iPhone 上运行
 

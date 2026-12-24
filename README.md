@@ -2,16 +2,17 @@
   <img src="https://github.com/predatorray/ronin-mahjong/raw/main/docs/logo.webp" alt="Ronin Mahjong" height="100">
   <br>
   <img src="docs/en/logo.webp" alt="Ronin Mahjong" height="160">
-  <h1>Ronin Mahjong for iPhone and iPad</h1>
-  <h3><em>Fair, serverless, peer-to-peer Japanese Riichi Mahjong, as a native iOS app</em></h3>
+  <h1>Ronin Mahjong for iPhone, iPad and Mac</h1>
+  <h3><em>Fair, serverless, peer-to-peer Japanese Riichi Mahjong, as a native app</em></h3>
 </div>
 
 <p align="center">
-  <i>The iOS version of <a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a>. It speaks the same protocol as the web version,<br>so friends in the app and friends in a browser can sit at the same table.</i>
+  <i>The app version of <a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a>. It speaks the same protocol as the web version,<br>so friends in the app and friends in a browser can sit at the same table.</i>
 </p>
 
 <p align="center">
   <img alt="iOS 17+" src="https://img.shields.io/badge/iOS%20%7C%20iPadOS-17%2B-f0407e">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-8a5cc2">
   <img alt="Xcode 16+" src="https://img.shields.io/badge/Xcode-16%2B-147efb">
   <a href="https://github.com/predatorray/ronin-mahjong"><img alt="Web version" src="https://img.shields.io/badge/web-version-c8242b"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
@@ -21,7 +22,7 @@
   <b>English</b> | <a href="README.zh-CN.md">简体中文</a> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a>
 </p>
 
-<h3 align="center"><a href="#run-it-on-your-iphone">📱 Run it on your iPhone</a> · <a href="https://www.predatorray.me/ronin-mahjong/">▶ Play the web version</a></h3>
+<h3 align="center"><a href="#run-it-on-your-mac">💻 Run it on your Mac</a> · <a href="#run-it-on-your-iphone">📱 Run it on your iPhone</a> · <a href="https://www.predatorray.me/ronin-mahjong/">▶ Play the web version</a></h3>
 
 ---
 
@@ -58,14 +59,28 @@
   [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md).
 * **Eight original anime-style characters.** The one you choose welcomes you on the home page and
   answers a tap. Each has changing expressions and her own Japanese voice, and big calls get a cut-in.
-* **Made for touch:** tap a tile twice or swipe it up to discard, with vibration on iPhone.
+* **Made for touch:** tap a tile twice or swipe it up to discard, with vibration on iPhone. On a Mac,
+  click twice or drag.
 * **Japanese background music** during a game: five pieces to choose from in **Settings → Sound**, where
   it can also be turned off.
-* **Landscape on every screen,** from iPhone SE to the 13-inch iPad.
+* **Landscape on every screen,** from iPhone SE to the 13-inch iPad, and in a window of any size on a Mac.
 * **English, 简体中文, 繁體中文 and 日本語.** The language follows the system and can be changed on the home
   page or in Settings.
 
 AI agents that need an API key are left out. One that a browser host has seated still plays.
+
+## Run it on your Mac
+
+You need macOS 14 or later, on Apple silicon or Intel. Xcode and an Apple ID are not needed.
+
+1. Download `RoninMahjong-mac-….zip` from the [latest release](https://github.com/predatorray/ronin-mahjong-ios/releases/latest).
+2. Unpack it and move **RoninMahjong** to your **Applications** folder.
+3. Open the app. macOS blocks it, because it is not notarized by Apple. Close the message.
+4. Go to **System Settings → Privacy & Security**, scroll down to **Security** and click **Open
+   Anyway**. The button is there for about an hour after you tried to open the app.
+
+After that it opens like any other app. To build it yourself, open the project in Xcode as described
+below and choose **My Mac (Mac Catalyst)** as the destination.
 
 ## Run it on your iPhone
 
