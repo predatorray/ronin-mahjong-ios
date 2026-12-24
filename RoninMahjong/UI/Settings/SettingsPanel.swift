@@ -103,23 +103,48 @@ struct SettingsPanel: View {
 
     @ViewBuilder
     private var sound: some View {
+        music
         toggle("settings.voices", $model.settings.voices)
         if model.settings.voices {
-            HStack(spacing: m(12)) {
-                Image(systemName: "speaker.fill")
-                Slider(value: $model.settings.voiceVolume, in: 0...1) { editing in
-                    if !editing { model.feedback.speak(model.character.id, .pon, model.settings) }
-                }
-                .tint(.rose)
-                Image(systemName: "speaker.wave.3.fill")
+            volume("settings.voices", $model.settings.voiceVolume) {
+                model.feedback.speak(model.character.id, .pon, model.settings)
             }
-            .foregroundStyle(Color.plumSoft)
-            .padding(.horizontal, m(16))
-            .frame(height: m(44))
         }
         toggle("settings.effects", $model.settings.effects)
         if UIDevice.current.userInterfaceIdiom == .phone { toggle("settings.haptics", $model.settings.haptics) }
         note("settings.soundHelp")
+    }
+
+    private var music: some View {
+        VStack(spacing: m(8)) {
+            toggle("settings.music", $model.settings.music, help: "settings.musicHelp")
+            if model.settings.music {
+                ChoiceBar(
+                    options: MusicTrack.allCases.map { ($0, t("music.\($0.rawValue)")) },
+                    selection: $model.settings.musicTrack, wide: true)
+                volume("settings.music", $model.settings.musicVolume)
+            }
+        }
+        // outside of a game, a change is the first thing to hear
+        .onChange(of: model.settings.music) { model.previewsMusic = true }
+        .onChange(of: model.settings.musicTrack) { model.previewsMusic = true }
+        .onChange(of: model.settings.musicVolume) { model.previewsMusic = true }
+        .onDisappear { model.previewsMusic = false }
+    }
+
+    private func volume(_ key: String, _ value: Binding<Double>, released: @escaping () -> Void = {}) -> some View {
+        HStack(spacing: m(12)) {
+            Image(systemName: "speaker.fill")
+            Slider(value: value, in: 0...1) { editing in
+                if !editing { released() }
+            }
+            .tint(.rose)
+            .accessibilityLabel(t(key))
+            Image(systemName: "speaker.wave.3.fill")
+        }
+        .foregroundStyle(Color.plumSoft)
+        .padding(.horizontal, m(16))
+        .frame(height: m(44))
     }
 
     @ViewBuilder

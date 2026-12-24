@@ -236,6 +236,13 @@ extension Strings {
         "settings.botFast": "快",
         "settings.botNormal": "普通",
         "settings.botSlow": "慢",
+        "settings.music": "背景音樂",
+        "settings.musicHelp": "對局中播放。其他 App 正在播放時會保持安靜。",
+        "music.onsen": "溫泉小鎮",
+        "music.garden": "庭園",
+        "music.flute": "笛聲",
+        "music.dojo": "道場",
+        "music.festival": "祭典",
         "settings.voices": "角色語音",
         "settings.effects": "音效",
         "settings.haptics": "震動",
@@ -246,7 +253,7 @@ extension Strings {
         // about
         "about.text": "發牌公平、無需遊戲伺服器的日本立直麻將。線上房間中，牌山由所有玩家用心理撲克（mental poker）密碼學共同洗牌，包括房主在內，誰都無法偷看或做牌。",
         "about.cross": "可與網頁版一起玩：好友可以從任意瀏覽器加入。",
-        "about.credits": "牌面圖案：FluffyStuff（CC0）",
+        "about.credits": "牌面圖案：FluffyStuff　音樂：Kistol、Tozan、t-man95、Tsorthan Grove、manuke（CC0）",
         "about.version": "版本 {v}",
         // lobby
         "lobby.share": "邀請",

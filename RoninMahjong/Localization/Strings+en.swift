@@ -236,6 +236,13 @@ extension Strings {
         "settings.botFast": "Fast",
         "settings.botNormal": "Normal",
         "settings.botSlow": "Slow",
+        "settings.music": "Music",
+        "settings.musicHelp": "Plays during a game, unless another app is playing.",
+        "music.onsen": "Hot spring",
+        "music.garden": "Garden",
+        "music.flute": "Flute",
+        "music.dojo": "Dojo",
+        "music.festival": "Festival",
         "settings.voices": "Character voices",
         "settings.effects": "Sound effects",
         "settings.haptics": "Vibration",
@@ -246,7 +253,7 @@ extension Strings {
         // about
         "about.text": "Japanese riichi mahjong with a fair deal and no game server. In an online room the players shuffle the wall together with mental-poker cryptography, so nobody, not even the host, can see or stack the tiles.",
         "about.cross": "Works together with the web version: friends can join from any browser.",
-        "about.credits": "Tile artwork by FluffyStuff (CC0)",
+        "about.credits": "Tile artwork by FluffyStuff. Music by Kistol, Tozan, t-man95, Tsorthan Grove and manuke. (CC0)",
         "about.version": "Version {v}",
         // lobby
         "lobby.share": "Invite",

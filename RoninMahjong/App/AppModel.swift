@@ -27,6 +27,7 @@ final class AppModel {
             guard settings != oldValue else { return }
             settings.save()
             configure()
+            updateMusic()
         }
     }
 
@@ -42,7 +43,13 @@ final class AppModel {
     var autoWin = false
     var noCalls = false
 
+    /// Play the music without a game, so that the player hears what they choose in the settings.
+    var previewsMusic = false {
+        didSet { updateMusic() }
+    }
+
     let feedback = Feedback()
+    private let music = MusicPlayer()
     let engine: EngineHost
     private var engineUp = false
     private var openedAt = Date()
@@ -173,6 +180,7 @@ final class AppModel {
             let old = snapshot
             if new != old { snapshot = new }
             if let new { changed(from: old, to: new) }
+            if new?.screen != old?.screen { updateMusic() }
             if new == nil, panel.map({ $0 == .menu || $0 == .rules || $0 == .leaveLobby || $0 == .endGame }) ?? false { panel = nil }
             UIApplication.shared.isIdleTimerDisabled = new != nil
         case .error(let text):
@@ -218,12 +226,22 @@ final class AppModel {
         if prompt.kind == .call || prompt.tsumo { feedback.play(.turn, settings) }
     }
 
+    /// Music plays during a game, as long as the app is on the screen.
+    private func updateMusic() {
+        if settings.music, settings.musicVolume > 0, backgroundedAt == nil, snapshot?.screen == .table || previewsMusic {
+            music.play(settings.musicTrack, volume: Float(settings.musicVolume))
+        } else {
+            music.pause()
+        }
+    }
+
     // MARK: - Background
 
     /// iOS suspends the app within seconds. Hang up online games before that, so that the others
     /// notice at once; `foregrounded` opens the connection again.
     func backgrounded() {
         backgroundedAt = Date()
+        updateMusic()
         guard snapshot?.mode == .online, backgroundTask == .invalid else { return }
         backgroundTask = UIApplication.shared.beginBackgroundTask { [weak self] in self?.endBackgroundTask() }
         Task {
@@ -238,6 +256,7 @@ final class AppModel {
     func foregrounded() {
         guard let since = backgroundedAt else { return }
         backgroundedAt = nil
+        updateMusic()
         engine.send(.foreground(awayMs: Int(Date().timeIntervalSince(since) * 1000)))
     }
 
