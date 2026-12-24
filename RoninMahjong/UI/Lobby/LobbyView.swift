@@ -22,8 +22,8 @@ struct LobbyView: View {
                         ForEach(seats.indices, id: \.self) { i in
                             SeatCard(
                                 wind: i, player: seats[i], editable: snapshot.isHost && !(seats[i]?.isMe ?? false),
-                                room: i == seats.firstIndex { $0 == nil } ? snapshot.room : nil
-                            ) { model.panel = .seat(i) }
+                                room: i == seats.firstIndex { $0 == nil } ? snapshot.room : nil,
+                                edit: { model.panel = .seat(i) }, invite: { model.panel = .invite })
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -46,6 +46,9 @@ struct LobbyView: View {
             }
             if online {
                 Invitation(room: snapshot.room ?? "").fixedSize().layoutPriority(1)
+                if openSeats > 0 {
+                    RoundButton(symbol: "qrcode", label: t("lobby.showQR"), candy: .mint, size: 36) { model.panel = .invite }
+                }
                 Pill(text: t("lobby.connected", ["n": snapshot.connected]), symbol: "person.2.fill", color: Color.plum.opacity(0.7), size: 12)
             } else {
                 Text(t("lobby.newGame"))
@@ -178,13 +181,21 @@ private struct SeatCard: View {
     /// The room that this open seat invites to.
     var room: String?
     var edit: () -> Void
+    var invite: () -> Void
     @Environment(\.metrics) private var m
     @Environment(\.localizer) private var t
 
     var body: some View {
+        ZStack {
+            seat
+            if player == nil { open }
+        }
+    }
+
+    private var seat: some View {
         Button(action: edit) {
             ZStack(alignment: .bottom) {
-                if let player { taken(player) } else { open }
+                if let player { taken(player) } else { Color.cream.opacity(0.8) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: m(20), style: .continuous))
@@ -236,22 +247,32 @@ private struct SeatCard: View {
         }
     }
 
+    /// Lies on the button of the seat, because the QR code is a button of its own: it opens a larger one.
     private var open: some View {
         VStack(spacing: m(8)) {
             if let room {
-                QRCode(text: AppModel.inviteLink(room).absoluteString)
-                    .frame(maxWidth: m(132))
-                    .clipShape(RoundedRectangle(cornerRadius: m(8), style: .continuous))
-                Text(t("lobby.scan")).font(.cute(m(11), .semibold))
+                Button(action: invite) {
+                    VStack(spacing: m(8)) {
+                        QRCode(text: Invite.link(room).absoluteString)
+                            .frame(maxWidth: m(132))
+                            .clipShape(RoundedRectangle(cornerRadius: m(8), style: .continuous))
+                        HStack(spacing: m(4)) {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            Text(t("lobby.scan"))
+                        }
+                        .font(.cute(m(11), .semibold))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t("lobby.showQR"))
             } else {
-                Image(systemName: "person.crop.circle.dashed").font(.system(size: m(40), weight: .semibold))
+                Image(systemName: "person.crop.circle.dashed").font(.system(size: m(40), weight: .semibold)).allowsHitTesting(false)
             }
-            Text(t("lobby.waitingPlayer")).font(.cute(m(12), .heavy)).multilineTextAlignment(.center)
+            Text(t("lobby.waitingPlayer")).font(.cute(m(12), .heavy)).multilineTextAlignment(.center).allowsHitTesting(false)
         }
         .foregroundStyle(Color.plumSoft)
         .padding(m(8))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.cream.opacity(0.8))
     }
 }
 
@@ -280,16 +301,7 @@ private struct Invitation: View {
             }
             .buttonStyle(CandyButtonStyle(candy: .milk, radius: m(18), depth: m(3)))
             .accessibilityLabel(t("lobby.copyCode"))
-            ShareLink(item: AppModel.inviteLink(room), message: Text(t("lobby.shareText", ["code": room.uppercased()]))) {
-                HStack(spacing: m(6)) {
-                    Image(systemName: "square.and.arrow.up")
-                    Text(t("lobby.share")).lineLimit(1)
-                }
-                .font(.cute(m(15), .heavy))
-                .padding(.horizontal, m(16))
-                .frame(height: m(36))
-            }
-            .buttonStyle(CandyButtonStyle(candy: .sky, radius: m(18), depth: m(3)))
+            ShareButton(room: room)
         }
         .task(id: copied) {
             guard copied else { return }

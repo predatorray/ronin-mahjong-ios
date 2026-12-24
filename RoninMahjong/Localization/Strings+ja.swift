@@ -15,8 +15,8 @@ extension Strings {
         "home.playLocalText": "3人のボットとすぐに対局",
         "home.hostText": "友だちを招待",
         "home.joinRoom": "ルームに参加",
-        "home.joinRoomText": "ルームコードで参加",
-        "home.joinHelp": "ルームコードを入力するか、友だちから届いた招待リンクを貼り付けてください。アプリでもブラウザでも一緒に遊べます。",
+        "home.joinRoomText": "コードか QR で参加",
+        "home.joinHelp": "ルームコードを入力するか、友だちから届いた招待を貼り付けてください。一緒にいるなら、友だちの画面の QR コードをスキャンできます。",
         "home.about": "このゲームについて",
         // settings
         "settings.tabGameplay": "ゲーム",
@@ -220,6 +220,14 @@ extension Strings {
         "home.changeCharacter": "キャラクター",
         "home.select": "{name}にする",
         "home.defaultName": "プレイヤー",
+        "home.scan": "QR コードをスキャン",
+        "home.scanHelp": "友だちの画面の QR コードにカメラを向けてください",
+        "home.scanWrong": "ルームの QR コードではありません",
+        "home.cameraDenied": "QR コードをスキャンするには、「設定」でカメラの使用を許可してください。ルームコードでも参加できます。",
+        "home.cameraMissing": "カメラを使用できません。ルームコードで参加してください。",
+        "home.openSettings": "「設定」を開く",
+        "home.joinTitle": "ルーム {code} に参加しますか？",
+        "home.replaceCurrent": "今いるルームや対局から退出します。",
         // hello
         "hello.0": "おかえり、{name}さん！一局どう？",
         "hello.1": "今日はいい牌が来そう！",
@@ -297,5 +305,8 @@ extension Strings {
         "table.useBot": "ボットに交代",
         // lobby
         "lobby.scan": "スキャンして参加",
+        "lobby.invite": "友だちを招待",
+        "lobby.inviteHelp": "アプリを持っている友だちは、iPhone のカメラか、アプリの「ルームに参加」でスキャンすると、このルームに直接入れます。",
+        "lobby.showQR": "QR コードを表示",
     ]
 }

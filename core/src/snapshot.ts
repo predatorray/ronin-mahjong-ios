@@ -206,14 +206,16 @@ export function meldView(m: MeldState, seat: Seat): MeldView {
 export function snapshot(s: GameSession): Snapshot {
   const st = s.state;
   const online = s.mode === 'online';
-  const connecting = online && !s.meshStatus?.ready && st.phase === 'lobby' && !st.lobbySeats.some(Boolean);
+  // The host always sits at the table, so without a single player the room has not been heard from yet.
+  const connecting = online && st.phase === 'lobby' && !st.lobbySeats.some(Boolean);
   const base = {
     mode: s.mode,
     room: s.room,
     isHost: s.isHost,
     connected: Math.max(1, s.meshStatus?.peers.length ?? 1),
     linked: !online || othersReachable(s),
-    netError: s.meshStatus?.error ?? null,
+    // once the room is open, a host only gets errors about guests who are gone
+    netError: (s.isHost && s.meshStatus?.ready ? null : s.meshStatus?.error) ?? null,
     rules: st.rules,
   };
   const view = s.mySeat() ?? 0;

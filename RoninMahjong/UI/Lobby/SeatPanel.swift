@@ -22,9 +22,15 @@ struct SeatPanel: View {
                         CandyButton(title: t("lobby.removePlayer"), symbol: "person.fill.xmark", candy: .cherry, size: 14) { keepOpen() }
                     }
                 } else {
-                    if model.snapshot?.mode == .online, player != nil {
-                        FormRow(title: t("lobby.friend"), help: t("lobby.friendText")) {
-                            CandyButton(title: t("lobby.openSeat"), symbol: "person.badge.plus", candy: .mint, size: 14) { keepOpen() }
+                    if model.snapshot?.mode == .online {
+                        if player == nil {
+                            FormRow(title: t("lobby.invite")) {
+                                CandyButton(title: t("lobby.showQR"), symbol: "qrcode", candy: .mint, size: 14) { model.panel = .invite }
+                            }
+                        } else {
+                            FormRow(title: t("lobby.friend"), help: t("lobby.friendText")) {
+                                CandyButton(title: t("lobby.openSeat"), symbol: "person.badge.plus", candy: .mint, size: 14) { keepOpen() }
+                            }
                         }
                     }
                     HStack(spacing: m(8)) {
