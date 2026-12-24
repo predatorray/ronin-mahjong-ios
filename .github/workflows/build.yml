@@ -1,0 +1,60 @@
+name: Build
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        description: Version of the app, such as 1.2.0. Without it, the one in the project is used.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  ios:
+    name: iOS
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build
+        run: |
+          xcodebuild -version
+          xcodebuild -quiet -project RoninMahjong.xcodeproj -scheme RoninMahjong \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+  mac:
+    name: Mac
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build
+        run: |
+          xcodebuild -version
+          settings=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-)
+          if [ -n "$VERSION" ]; then
+            settings+=("MARKETING_VERSION=$VERSION" "CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER")
+          fi
+          xcodebuild -quiet -project RoninMahjong.xcodeproj -scheme RoninMahjong \
+            -configuration Release -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -derivedDataPath build "${settings[@]}" build
+      - name: Check and zip
+        run: |
+          app=build/Build/Products/Release-maccatalyst/RoninMahjong.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo "$app/Contents/MacOS/RoninMahjong" -verify_arch arm64 x86_64
+          plutil -p "$app/Contents/Info.plist" | grep -E 'ShortVersion|BundleVersion|MinimumSystem'
+          ditto -c -k --keepParent "$app" "RoninMahjong-mac${VERSION:+-$VERSION}.zip"
+      # Not notarized: macOS asks for "Open Anyway" the first time
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mac
+          path: RoninMahjong-mac*.zip
+          if-no-files-found: error

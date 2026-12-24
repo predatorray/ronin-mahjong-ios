@@ -7,10 +7,20 @@ struct RootView: View {
 
     var body: some View {
         GeometryReader { inside in
+            #if targetEnvironment(macCatalyst)
+            // below the title bar, in a window of any shape
+            content(Metrics.fitted(inside.size), EdgeInsets())
+                .clipped()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #else
             GeometryReader { full in content(full.size, inside.safeAreaInsets) }
                 .ignoresSafeArea()
+            #endif
         }
         .ignoresSafeArea(.keyboard)
+        #if targetEnvironment(macCatalyst)
+        .background(WindowLimits())
+        #endif
         .background(Color.blush)
         .statusBarHidden()
         // tiles can be swiped up right above the edge where the way to the home screen starts
