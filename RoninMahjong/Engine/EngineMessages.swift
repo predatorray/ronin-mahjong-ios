@@ -21,12 +21,16 @@ enum EngineCommand: Equatable {
     case setBotLevel(BotLevel)
     case fillBots(BotLevel)
     case setBot(index: Int, avatar: String?, level: BotLevel)
+    /// Seat an AI agent. This device has to answer its questions.
+    case setAgent(index: Int, avatar: String?)
     case openSeat(index: Int)
     case start
     case act(prompt: Int, TableAction)
     /// Seen the result of the hand.
     case ready
     case replaceWithBot(seat: Int)
+    /// What the language model chose for an `ask` message, nil when it failed.
+    case answer(id: Int, choice: Int?)
 }
 
 enum TableAction: Equatable {
@@ -57,13 +61,26 @@ struct NetworkSettings: Codable, Equatable {
     var turnCredential: String?
 }
 
+/// A question of the engine to the language model. Mirrors `Question` in core/src/builtinModel.ts.
+struct ModelQuestion: Codable, Equatable {
+    var id: Int
+    var instructions: String
+    var prompt: String
+    /// The choices are numbered from 1 to this.
+    var choices: Int
+}
+
 /// What the engine tells the app. Mirrors `Message` in core/src/bridge.ts.
 enum EngineMessage: Decodable, Equatable {
     case hello(saved: SavedGame?)
     case snapshot(Snapshot?, saved: SavedGame?)
     case error(String)
+    /// An AI agent has to decide.
+    case ask(ModelQuestion)
+    /// The answer to this question is not needed any more.
+    case forget(id: Int)
 
-    private enum Keys: String, CodingKey { case type, saved, snapshot, message }
+    private enum Keys: String, CodingKey { case type, saved, snapshot, message, id }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -71,6 +88,8 @@ enum EngineMessage: Decodable, Equatable {
         switch try c.decode(String.self, forKey: .type) {
         case "hello": self = .hello(saved: saved)
         case "snapshot": self = .snapshot(try c.decodeIfPresent(Snapshot.self, forKey: .snapshot), saved: saved)
+        case "ask": self = .ask(try ModelQuestion(from: decoder))
+        case "forget": self = .forget(id: try c.decode(Int.self, forKey: .id))
         case let type:
             self = .error(try c.decodeIfPresent(String.self, forKey: .message) ?? type)
         }
@@ -79,7 +98,7 @@ enum EngineMessage: Decodable, Equatable {
 
 extension EngineCommand: Encodable {
     private enum Keys: String, CodingKey {
-        case cmd, settings, room, awayMs, rules, level, index, avatar, prompt, action, seat
+        case cmd, settings, room, awayMs, rules, level, index, avatar, prompt, action, seat, id, choice
     }
 
     private struct ActionBody: Encodable {
@@ -124,6 +143,10 @@ extension EngineCommand: Encodable {
             try c.encode(index, forKey: .index)
             try c.encodeIfPresent(avatar, forKey: .avatar)
             try c.encode(level, forKey: .level)
+        case .setAgent(let index, let avatar):
+            try name("setAgent")
+            try c.encode(index, forKey: .index)
+            try c.encodeIfPresent(avatar, forKey: .avatar)
         case .openSeat(let index):
             try name("openSeat")
             try c.encode(index, forKey: .index)
@@ -145,6 +168,10 @@ extension EngineCommand: Encodable {
         case .replaceWithBot(let seat):
             try name("replaceWithBot")
             try c.encode(seat, forKey: .seat)
+        case .answer(let id, let choice):
+            try name("answer")
+            try c.encode(id, forKey: .id)
+            try c.encode(choice, forKey: .choice)
         }
     }
 }

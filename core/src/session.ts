@@ -1,7 +1,8 @@
 /**
  * One game, from the lobby to the final standings: builds the bus (in-process or WebRTC), the
  * GameClient and the deciders of the seats this device controls, and seats players for the host.
- * Follows src/session/session.ts of the web version, without the AI agents.
+ * Follows src/session/session.ts of the web version. AI agents run on the language model of the device
+ * instead of the models that browsers offer.
  */
 import { BotDecider, BotLevel } from '../vendor/bots/bot';
 import type { RuleConfig } from '../vendor/engine/rules';
@@ -12,6 +13,8 @@ import { MeshBus, MeshStatus, NetworkSettings, normalizeRoom } from '../vendor/n
 import { GameClient, SessionSecretStore } from '../vendor/session/client';
 import type { Decider } from '../vendor/session/decider';
 import { HumanDecider } from '../vendor/session/human';
+import { AgentDecider } from './agent';
+import type { BuiltinModel } from './builtinModel';
 import { openLocalBus } from './localBus';
 import { PacedBot } from './pacedBot';
 
@@ -78,6 +81,8 @@ export class GameSession {
   constructor(
     private settings: Settings,
     opts: SessionOptions,
+    /** plays for the AI agents of this device */
+    private readonly model: BuiltinModel,
     private readonly changed: () => void,
     private readonly onError: (message: string) => void,
   ) {
@@ -198,6 +203,10 @@ export class GameSession {
     return this.setSeat(i, this.botSeat(avatar ?? this.unusedAvatar(), level));
   }
 
+  setAgent(i: number, avatar: string | undefined) {
+    return this.setSeat(i, this.agentSeat(avatar ?? this.unusedAvatar()));
+  }
+
   fillWithBots(level: BotLevel) {
     const seats = this.state.lobbySeats.slice();
     const used = new Set(seats.map((s) => s?.avatar));
@@ -253,6 +262,11 @@ export class GameSession {
 
   private botSeat(avatar: string, level: BotLevel): SeatInfo {
     return { controller: this.peer, name: this.settings.botNames[avatar] ?? avatar, avatar, kind: 'bot', botLevel: level };
+  }
+
+  /** 'languageModel' is the web version's name for a model that comes with the device. */
+  private agentSeat(avatar: string): SeatInfo {
+    return { controller: this.peer, name: `${this.settings.botNames[avatar] ?? avatar} (AI)`, avatar, kind: 'ai', ai: { provider: 'languageModel' } };
   }
 
   private humanSeat(peer: string): SeatInfo {
@@ -321,6 +335,7 @@ export class GameSession {
       this.humans.set(seat, h);
       return h;
     }
+    if (info.kind === 'ai') return new AgentDecider(this.model, info.avatar, () => this.settings.botDelayMs);
     return new PacedBot(new BotDecider((info.botLevel ?? 'normal') as BotLevel), () => this.settings.botDelayMs);
   }
 

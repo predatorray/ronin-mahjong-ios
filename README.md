@@ -66,6 +66,7 @@
 * **Landscape on every screen,** from iPhone SE to the 13-inch iPad, and in a window of any size on a Mac.
 * **English, 简体中文, 繁體中文 and 日本語.** The language follows the system and can be changed on the home
   page or in Settings.
+* **AI agents** that run on the device itself, with Apple Intelligence. See [below](#ai-agents).
 
 AI agents that need an API key are left out. One that a browser host has seated still plays.
 
@@ -108,7 +109,19 @@ With a free Apple ID the app stops opening after 7 days. Run it from Xcode again
   or type the room code.
 
 Tap the name plate on the home page to change your name or character. In a room, the host taps a seat to
-choose a friend or a bot for it.
+choose a friend, a bot or an AI agent for it.
+
+### AI agents
+
+An AI agent is a character whose moves are chosen by Apple's language model on your device. Tap a seat
+as the host, also in **Play vs bots**, and choose **AI agent**.
+
+* It needs iOS, iPadOS or macOS 26 or later and a device and region with Apple Intelligence. Elsewhere
+  the app does not show the option.
+* If Apple Intelligence is turned off, the seat tells you so. Turn it on in the system settings. The
+  model may have to be downloaded first.
+* In an online room the host's device does the thinking. Guests do not need Apple Intelligence.
+* If the model does not answer, or not in time, a hard bot makes the move.
 
 ### Online games
 
@@ -130,6 +143,11 @@ The rules, the bots and the network code are the ones of the web version, unchan
 Every player in a game replays the same log of encrypted events and has to arrive at the same table,
 which a second implementation in Swift would put at risk. The app runs them in a hidden web view,
 which is also where WebRTC comes from. Everything you see is native SwiftUI.
+
+For an AI agent the engine works out which moves make sense and describes them to the model as a numbered
+list (`core/src/agentPrompt.ts`). `AgentModel.swift` puts the question to Apple's
+[Foundation Models](https://developer.apple.com/documentation/foundationmodels) framework, which can only
+answer with one of the numbers. Xcode 26 or later is needed to build this part; Xcode 16 leaves it out.
 
 Swift sends commands (`core/src/bridge.ts`, `EngineMessages.swift`) and gets back snapshots of the
 table (`core/src/snapshot.ts`, `Snapshot.swift`). When you change one side, change the other. The

@@ -4,6 +4,7 @@ import type { RuleConfig } from '../vendor/engine/rules';
 import type { TileId } from '../vendor/engine/tiles';
 import { SEATS } from '../vendor/game/types';
 import { hostPeerId, normalizeRoom, randomRoomCode } from '../vendor/net/mesh';
+import { BuiltinModel, ModelMessage } from './builtinModel';
 import { localLogExists } from './localBus';
 import { GameSession, SessionOptions, Settings } from './session';
 import { Snapshot, promptId, snapshot } from './snapshot';
@@ -29,17 +30,21 @@ export type Command =
   | { cmd: 'setRules'; rules: RuleConfig }
   | { cmd: 'setBotLevel' | 'fillBots'; level: BotLevel }
   | { cmd: 'setBot'; index: number; avatar?: string; level: BotLevel }
+  | { cmd: 'setAgent'; index: number; avatar?: string }
   | { cmd: 'openSeat'; index: number }
   | { cmd: 'start' }
   | { cmd: 'act'; prompt: number; action: TableAction }
   | { cmd: 'ready' }
-  | { cmd: 'replaceWithBot'; seat: number };
+  | { cmd: 'replaceWithBot'; seat: number }
+  /** what the language model chose, for an `ask` message; null when it failed */
+  | { cmd: 'answer'; id: number; choice: number | null };
 
 export type Message =
   /** the engine is up; `saved` is a game that can be resumed */
   | { type: 'hello'; saved: SavedGame | null }
   | { type: 'snapshot'; snapshot: Snapshot | null; saved: SavedGame | null }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string }
+  | ModelMessage;
 
 /** iOS ends idle connections after about half a minute in the background. */
 const LONG_AWAY_MS = 20_000;
@@ -57,7 +62,11 @@ export class Bridge {
   private idRetries = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly post: (m: Message) => void) {}
+  private readonly model: BuiltinModel;
+
+  constructor(private readonly post: (m: Message) => void) {
+    this.model = new BuiltinModel(post);
+  }
 
   hello() {
     this.post({ type: 'hello', saved: this.saved() });
@@ -123,6 +132,9 @@ export class Bridge {
       case 'setBot':
         void s?.setBot(c.index, c.avatar, c.level);
         return;
+      case 'setAgent':
+        void s?.setAgent(c.index, c.avatar);
+        return;
       case 'openSeat':
         void s?.openSeat(c.index);
         return;
@@ -141,6 +153,8 @@ export class Bridge {
         if (s && seat !== undefined) s.replaceWithBot(seat);
         return;
       }
+      case 'answer':
+        return this.model.answer(c.id, c.choice);
     }
   }
 
@@ -163,6 +177,7 @@ export class Bridge {
     const session = new GameSession(
       this.settings!,
       this.opened,
+      this.model,
       () => this.changed(),
       (message) => this.post({ type: 'error', message }),
     );

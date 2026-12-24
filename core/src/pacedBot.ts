@@ -6,25 +6,25 @@ import { Decider, DecisionContext, hasCallChoice } from '../vendor/session/decid
 /** No bot acts faster than this, whatever the bot speed. */
 export const MIN_THINK_MS = 1000;
 
+/** Wait as long as a player who takes `averageMs` on average would; 0 turns pauses off (tests). */
+export function think(averageMs: number): Promise<void> {
+  return sleep(averageMs > 0 ? Math.max(MIN_THINK_MS, averageMs * (0.6 + Math.random() * 0.8)) : 0);
+}
+
 export class PacedBot implements Decider {
   constructor(
     private readonly bot: Decider,
-    /** average thinking time in ms, read for every decision; 0 turns pauses off (tests) */
+    /** average thinking time in ms, read for every decision */
     private readonly averageMs: () => number,
   ) {}
 
-  private think(): Promise<void> {
-    const ms = this.averageMs();
-    return sleep(ms > 0 ? Math.max(MIN_THINK_MS, ms * (0.6 + Math.random() * 0.8)) : 0);
-  }
-
   async decideTurn(ctx: DecisionContext, o: TurnOptions): Promise<TurnAction> {
-    await this.think();
+    await think(this.averageMs());
     return this.bot.decideTurn(ctx, o);
   }
 
   async decideCall(ctx: DecisionContext, o: CallOptions): Promise<CallAction> {
-    if (hasCallChoice(o)) await this.think();
+    if (hasCallChoice(o)) await think(this.averageMs());
     return this.bot.decideCall(ctx, o);
   }
 }

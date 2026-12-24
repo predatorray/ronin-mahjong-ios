@@ -51,6 +51,7 @@ final class AppModel {
     let feedback = Feedback()
     private let music = MusicPlayer()
     let engine: EngineHost
+    let agents = AgentModel()
     private var engineUp = false
     /// The room of an invitation that was opened before the app was ready to join it.
     private var invited: String?
@@ -204,6 +205,7 @@ final class AppModel {
         case .hello(let saved):
             self.saved = saved
             engineUp = true
+            agents.forgetAll()
             configure()
             // the engine had to start again in the middle of a game
             if snapshot != nil { engine.send(.resume) }
@@ -218,6 +220,10 @@ final class AppModel {
             UIApplication.shared.isIdleTimerDisabled = new != nil
         case .error(let text):
             print("engine:", text)
+        case .ask(let question):
+            agents.ask(question) { [engine] in engine.send(.answer(id: question.id, choice: $0)) }
+        case .forget(let id):
+            agents.forget(id)
         }
     }
 
