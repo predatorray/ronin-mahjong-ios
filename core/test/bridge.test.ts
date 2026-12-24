@@ -205,6 +205,28 @@ describe('a local game through the bridge', () => {
     await app.until(() => app.table.waits.length === 2);
   });
 
+  it('does not show who can call a tile', async () => {
+    // the player has a pair of every wind, and the bots get rid of theirs early
+    const wall = buildDeck({ hands: ['1122334455667z', '147m258p369s1234z', '147m258p369s1234z', '258m147p369s5567z'], seed: 5 });
+    const app = new App();
+    await app.startLocal({ 1: wall });
+    let asked = 0;
+    await app.playUntil(() => {
+      if (app.table.prompt?.kind === 'call') asked++;
+      return (asked > 0 && app.table.prompt?.kind === 'turn') || !!app.table.result;
+    });
+    expect(asked).toBeGreaterThan(0);
+
+    const tables = app.messages.flatMap((m) => (m.type === 'snapshot' && m.snapshot?.table?.step === 'calls' ? [m.snapshot.table] : []));
+    expect(tables.length).toBeGreaterThan(0);
+    for (const t of tables) {
+      // only the player whose tile it is, also on the device of somebody who can call it
+      const active = t.seats.filter((s) => s.active);
+      expect(active).toHaveLength(1);
+      if (t.prompt?.kind === 'call') expect(active[0].discards.at(-1)!.t).toBe(t.prompt.tile);
+    }
+  });
+
   it.each([
     { winners: 2, left: '258m147p369s3456z' },
     { winners: 3, left: '46m34577p234678s' }, // aborts the hand
