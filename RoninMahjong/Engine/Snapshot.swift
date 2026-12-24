@@ -121,6 +121,7 @@ struct SeatState: Codable, Equatable {
     /// 0 = east (dealer).
     var wind: Int
     var score: Int
+    /// Whose turn it is; while a tile can be called, still the player it came from, whoever may call it.
     var active: Bool
     var riichi: Bool
     var disconnected: Bool

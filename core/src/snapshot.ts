@@ -47,6 +47,7 @@ export interface SeatView {
   /** 0 = east (dealer) */
   wind: number;
   score: number;
+  /** whose turn it is; while a tile can be called, still the player it came from, whoever may call it */
   active: boolean;
   riichi: boolean;
   disconnected: boolean;
@@ -252,7 +253,8 @@ function tableView(s: GameSession, h: HandState, view: Seat): TableView {
       player: player(info, s.peer),
       wind: (seat - h.dealer + 4) % 4,
       score: st.scores[seat],
-      active: (h.step === 'turn' && h.turn === seat) || (h.step === 'calls' && h.window?.responses[seat] === null && h.window.from !== seat),
+      // never the seats that still have to answer a call: that would tell everybody what they hold
+      active: (h.step === 'turn' && h.turn === seat) || (h.step === 'calls' && h.window?.from === seat),
       riichi: !!h.riichi[seat]?.accepted,
       disconnected: s.mode === 'online' && info.kind === 'human' && info.controller !== s.peer && !(s.meshStatus?.peers ?? []).includes(info.controller),
       hand,
