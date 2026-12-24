@@ -52,6 +52,7 @@
 * **一般的なオンラインルール**（天鳳／雀魂準拠）：Web 版と同じルールです。詳しくは Web 版の [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md)（英語）をご覧ください。
 * **オリジナルのアニメ調キャラクター8人**：選んだキャラクターがホーム画面で迎えてくれ、タップすると応えます。それぞれに変わる表情と専用の日本語ボイスがあり、大きな発声ではカットインも入ります。
 * **タッチ操作に対応**：牌を2回タップするか、上にスワイプして打牌します。iPhone では振動も付きます。
+* **対局中に流れる和風 BGM**：**設定 → サウンド** で5曲から選べ、オフにもできます。
 * **全画面横向き**：iPhone SE から 13 インチ iPad まで対応します。
 * **English・简体中文・繁體中文・日本語に対応**：システムの言語に合わせて表示され、ホーム画面や設定で変更できます。
 
@@ -120,13 +121,21 @@ node e2e/interop.mjs ../../ronin-mahjong
 | `RoninMahjong/App` | アプリの状態、設定、キャラクター、サウンド、振動 |
 | `RoninMahjong/Engine` | ゲームエンジンの実行とメッセージの変換 |
 | `RoninMahjong/Localization` | すべてのテキスト。言語ごとに1ファイル |
-| `RoninMahjong/Resources` | 画像、ボイス、効果音、ビルド済みのエンジン |
+| `RoninMahjong/Resources` | 画像、ボイス、効果音、BGM、ビルド済みのエンジン |
 | `core` | エンジン。TypeScript から `Resources/Engine/ronin-core.html` を生成 |
-| `tools/assets` | 画像と効果音を作成したスクリプト |
+| `tools/assets` | 画像、効果音、BGM を作成したスクリプト |
 
 ## クレジット
 
 牌の画像は [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)（パブリックドメイン、CC0）のものです。キャラクターとボイスは Web 版のもので、AI で生成しました。
+
+BGM もすべてパブリックドメイン（CC0）です。
+
+* [Hot Springs Town](https://opengameart.org/content/hot-springs-town)（Kistol）
+* [Asianoriental1](https://opengameart.org/content/asianoriental1)（Tozan）
+* [Oriental flute](https://freesound.org/s/553217/)（t-man95）
+* [Self Discipline](https://opengameart.org/content/self-discipline)（Tsorthan Grove）
+* [Tokyo - Festival Drums and Flute](https://freesound.org/s/315888/)（manuke）
 
 ## ライセンス
 

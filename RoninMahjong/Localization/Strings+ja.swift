@@ -236,6 +236,13 @@ extension Strings {
         "settings.botFast": "速い",
         "settings.botNormal": "普通",
         "settings.botSlow": "ゆっくり",
+        "settings.music": "BGM",
+        "settings.musicHelp": "対局中に流れます。ほかのアプリの再生中は流れません。",
+        "music.onsen": "温泉街",
+        "music.garden": "庭園",
+        "music.flute": "笛",
+        "music.dojo": "道場",
+        "music.festival": "祭囃子",
         "settings.voices": "キャラクターボイス",
         "settings.effects": "効果音",
         "settings.haptics": "振動",
@@ -246,7 +253,7 @@ extension Strings {
         // about
         "about.text": "公平な配牌の、ゲームサーバーを使わないリーチ麻雀です。オンラインのルームでは、メンタルポーカー暗号を使って全員で牌山をシャッフルするため、ホストを含め誰も牌を見たり仕組んだりできません。",
         "about.cross": "ウェブ版と一緒に遊べます。友だちはブラウザからも参加できます。",
-        "about.credits": "牌の画像: FluffyStuff（CC0）",
+        "about.credits": "牌の画像: FluffyStuff　音楽: Kistol、Tozan、t-man95、Tsorthan Grove、manuke（CC0）",
         "about.version": "バージョン {v}",
         // lobby
         "lobby.share": "招待する",

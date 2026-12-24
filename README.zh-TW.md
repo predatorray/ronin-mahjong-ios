@@ -52,6 +52,7 @@
 * **主流線上規則**（天鳳／雀魂風格）：與網頁版完全一致，詳見網頁版的 [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md)（英文）。
 * **八位原創動漫風格角色**：你選擇的角色會在主介面迎接你，點一下還會回應。每位角色都有會變換的表情和專屬日語語音，重要的宣言會播放特寫動畫。
 * **為觸控設計**：連點兩次或向上滑動即可出牌，在 iPhone 上還有震動反饋。
+* **日式背景音樂**：對局中播放，可在 **設定 → 聲音** 中從五首曲子裡選擇，也可以關閉。
 * **全程橫向畫面**：從 iPhone SE 到 13 吋 iPad 都能適配。
 * **支援 English、简体中文、繁體中文和日本語**：預設跟隨系統語言，可在主介面或設定中切換。
 
@@ -120,13 +121,21 @@ node e2e/interop.mjs ../../ronin-mahjong
 | `RoninMahjong/App` | App 狀態、設定、角色、聲音和震動 |
 | `RoninMahjong/Engine` | 執行遊戲引擎並轉換訊息 |
 | `RoninMahjong/Localization` | 全部文字，每種語言一個檔案 |
-| `RoninMahjong/Resources` | 圖片、語音、音效和建置好的引擎 |
+| `RoninMahjong/Resources` | 圖片、語音、音效、音樂和建置好的引擎 |
 | `core` | 引擎：TypeScript，建置為 `Resources/Engine/ronin-core.html` |
-| `tools/assets` | 生成圖片和音效的腳本 |
+| `tools/assets` | 生成圖片、音效和音樂的腳本 |
 
 ## 致謝
 
 牌面素材來自 [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)（公有領域，CC0）。角色和語音來自網頁版，由 AI 生成。
+
+背景音樂同樣屬於公有領域（CC0）：
+
+* [Hot Springs Town](https://opengameart.org/content/hot-springs-town)（Kistol）
+* [Asianoriental1](https://opengameart.org/content/asianoriental1)（Tozan）
+* [Oriental flute](https://freesound.org/s/553217/)（t-man95）
+* [Self Discipline](https://opengameart.org/content/self-discipline)（Tsorthan Grove）
+* [Tokyo - Festival Drums and Flute](https://freesound.org/s/315888/)（manuke）
 
 ## 許可證
 

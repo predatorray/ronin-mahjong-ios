@@ -29,6 +29,9 @@ struct AppSettings: Codable, Equatable {
     var voiceVolume = 1.0
     var effects = true
     var haptics = true
+    var music = true
+    var musicVolume = 0.5
+    var musicTrack = MusicTrack.onsen
     var rules = RuleConfig()
     var network = NetworkSettings()
 
@@ -53,6 +56,9 @@ struct AppSettings: Codable, Equatable {
         read(.voiceVolume, &voiceVolume)
         read(.effects, &effects)
         read(.haptics, &haptics)
+        read(.music, &music)
+        read(.musicVolume, &musicVolume)
+        read(.musicTrack, &musicTrack)
         read(.rules, &rules)
         read(.network, &network)
     }

@@ -236,6 +236,13 @@ extension Strings {
         "settings.botFast": "快",
         "settings.botNormal": "普通",
         "settings.botSlow": "慢",
+        "settings.music": "背景音乐",
+        "settings.musicHelp": "对局中播放。其他应用正在播放时会保持安静。",
+        "music.onsen": "温泉小镇",
+        "music.garden": "庭园",
+        "music.flute": "笛声",
+        "music.dojo": "道场",
+        "music.festival": "祭典",
         "settings.voices": "角色语音",
         "settings.effects": "音效",
         "settings.haptics": "振动",
@@ -246,7 +253,7 @@ extension Strings {
         // about
         "about.text": "发牌公平、无需游戏服务器的日本立直麻将。在线房间中，牌山由所有玩家用心理扑克（mental poker）密码学共同洗牌，包括房主在内，谁都无法偷看或做牌。",
         "about.cross": "可与网页版一起玩：好友可以从任意浏览器加入。",
-        "about.credits": "牌面图案：FluffyStuff（CC0）",
+        "about.credits": "牌面图案：FluffyStuff　音乐：Kistol、Tozan、t-man95、Tsorthan Grove、manuke（CC0）",
         "about.version": "版本 {v}",
         // lobby
         "lobby.share": "邀请",

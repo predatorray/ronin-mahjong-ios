@@ -59,6 +59,8 @@
 * **Eight original anime-style characters.** The one you choose welcomes you on the home page and
   answers a tap. Each has changing expressions and her own Japanese voice, and big calls get a cut-in.
 * **Made for touch:** tap a tile twice or swipe it up to discard, with vibration on iPhone.
+* **Japanese background music** during a game: five pieces to choose from in **Settings → Sound**, where
+  it can also be turned off.
 * **Landscape on every screen,** from iPhone SE to the 13-inch iPad.
 * **English, 简体中文, 繁體中文 and 日本語.** The language follows the system and can be changed on the home
   page or in Settings.
@@ -146,15 +148,23 @@ node e2e/interop.mjs ../../ronin-mahjong
 | `RoninMahjong/App` | App state, settings, characters, sound and vibration |
 | `RoninMahjong/Engine` | Runs the game engine and translates its messages |
 | `RoninMahjong/Localization` | All texts, one file for each language |
-| `RoninMahjong/Resources` | Art, voices, sounds, and the built engine |
+| `RoninMahjong/Resources` | Art, voices, sounds, music, and the built engine |
 | `core` | The engine: TypeScript, built into `Resources/Engine/ronin-core.html` |
-| `tools/assets` | Scripts that made the art and sounds |
+| `tools/assets` | Scripts that made the art, sounds and music |
 
 ## Credits
 
 The tile artwork is from [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles)
 (public domain, CC0). The characters and their voices are those of the web version and are
 AI-generated.
+
+The background music is in the public domain (CC0) as well:
+
+* [Hot Springs Town](https://opengameart.org/content/hot-springs-town) by Kistol
+* [Asianoriental1](https://opengameart.org/content/asianoriental1) by Tozan
+* [Oriental flute](https://freesound.org/s/553217/) by t-man95
+* [Self Discipline](https://opengameart.org/content/self-discipline) by Tsorthan Grove
+* [Tokyo - Festival Drums and Flute](https://freesound.org/s/315888/) by manuke
 
 ## License
 
