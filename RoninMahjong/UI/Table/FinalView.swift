@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// The end of the game: the winner celebrates next to the standings.

@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// Where things go on the table screen, for any screen size.

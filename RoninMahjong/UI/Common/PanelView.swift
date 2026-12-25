@@ -161,27 +161,20 @@ struct CuteField: View {
     var prompt: String
     @Binding var text: String
     var keyboard = UIKeyboardType.default
-    var secure = false
     @Environment(\.metrics) private var m
 
     var body: some View {
-        Group {
-            if secure {
-                SecureField(prompt, text: $text)
-            } else {
-                TextField(prompt, text: $text)
-            }
-        }
-        .textFieldStyle(.plain)
-        .font(.cute(m(16)))
-        .foregroundStyle(Color.plum)
-        .keyboardType(keyboard)
-        .autocorrectionDisabled()
-        .textInputAutocapitalization(.never)
-        .submitLabel(.done)
-        .padding(.horizontal, m(14))
-        .frame(height: m(42))
-        .background(RoundedRectangle(cornerRadius: m(14), style: .continuous).fill(.white))
-        .overlay(RoundedRectangle(cornerRadius: m(14), style: .continuous).strokeBorder(Color(hex: 0xf9b6cd), lineWidth: 2))
+        TextField(prompt, text: $text)
+            .textFieldStyle(.plain)
+            .font(.cute(m(16)))
+            .foregroundStyle(Color.plum)
+            .keyboardType(keyboard)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .submitLabel(.done)
+            .padding(.horizontal, m(14))
+            .frame(height: m(42))
+            .background(RoundedRectangle(cornerRadius: m(14), style: .continuous).fill(.white))
+            .overlay(RoundedRectangle(cornerRadius: m(14), style: .continuous).strokeBorder(Color(hex: 0xf9b6cd), lineWidth: 2))
     }
 }

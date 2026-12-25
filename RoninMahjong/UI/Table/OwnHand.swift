@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// The player's hand at the bottom of the screen, with the melds on the right.

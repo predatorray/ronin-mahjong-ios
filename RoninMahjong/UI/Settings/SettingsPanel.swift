@@ -1,17 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// Preferences: game, sound, language and network.
+/// Preferences: game, sound and language.
 struct SettingsPanel: View {
     private enum Tab: String, CaseIterable, Identifiable {
-        case game, sound, language, network
+        case game, sound, language
         var id: String { rawValue }
         var symbol: String {
             switch self {
             case .game: return "gamecontroller.fill"
             case .sound: return "speaker.wave.2.fill"
             case .language: return "globe"
-            case .network: return "network"
             }
         }
         var title: String {
@@ -19,7 +18,6 @@ struct SettingsPanel: View {
             case .game: return "settings.tabGameplay"
             case .sound: return "settings.tabSound"
             case .language: return "settings.language"
-            case .network: return "settings.tabNetwork"
             }
         }
     }
@@ -62,7 +60,6 @@ struct SettingsPanel: View {
                         case .game: game
                         case .sound: sound
                         case .language: language
-                        case .network: network
                         }
                     }
                     .padding(m(14))
@@ -172,42 +169,6 @@ struct SettingsPanel: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    @ViewBuilder
-    private var network: some View {
-        note("settings.networkHelp")
-        field("settings.peerHost", text(\.peerHost), "0.peerjs.com")
-        HStack(spacing: m(8)) {
-            field("settings.port", port, "443", .numberPad)
-            field("settings.path", text(\.peerPath), "/")
-        }
-        field("settings.turnUrl", text(\.turnUrl), "turn:example.com:3478")
-        HStack(spacing: m(8)) {
-            field("settings.turnUser", text(\.turnUsername), t("settings.optional"))
-            field("settings.turnCredential", text(\.turnCredential), t("settings.optional"), secure: true)
-        }
-        CandyButton(title: t("settings.networkReset"), symbol: "arrow.counterclockwise", candy: .milk, size: 14) { model.settings.network = NetworkSettings() }
-            .disabled(model.settings.network == NetworkSettings())
-    }
-
-    /// Empty fields are stored as nil, which means the default.
-    private func text(_ path: WritableKeyPath<NetworkSettings, String?>) -> Binding<String> {
-        Binding(get: { model.settings.network[keyPath: path] ?? "" }, set: { value in
-            let trimmed = value.trimmingCharacters(in: .whitespaces)
-            model.settings.network[keyPath: path] = trimmed.isEmpty ? nil : trimmed
-        })
-    }
-
-    private var port: Binding<String> {
-        Binding(get: { model.settings.network.peerPort.map(String.init) ?? "" }, set: { model.settings.network.peerPort = Int($0) })
-    }
-
-    private func field(_ key: String, _ value: Binding<String>, _ prompt: String, _ keyboard: UIKeyboardType = .URL, secure: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: m(2)) {
-            Text(t(key)).font(.cute(m(11))).foregroundStyle(Color.plumSoft).padding(.leading, m(6))
-            CuteField(prompt: prompt, text: value, keyboard: keyboard, secure: secure)
-        }
-    }
-
     private func toggle(_ key: String, _ on: Binding<Bool>, help: String? = nil) -> some View {
         FormRow(title: t(key), help: help.map { t($0) }) {
             Toggle(t(key), isOn: on).labelsHidden().tint(.rose)
@@ -235,7 +196,6 @@ struct AboutPanel: View {
             VStack(spacing: m(12)) {
                 Art.image("logo_\(t.language.rawValue)").resizable().scaledToFit().frame(height: m(84))
                 Text(t("about.text")).font(.cute(m(13), .semibold)).fixedSize(horizontal: false, vertical: true)
-                Text(t("about.cross")).font(.cute(m(13), .semibold)).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Text(t("about.credits"))
                     Spacer()

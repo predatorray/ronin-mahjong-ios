@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// The square in the middle of the table: round, tiles left, and the score of every player on

@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// The decisions other than discarding: win, riichi, calls, pass.
@@ -91,8 +92,8 @@ struct Countdown: View {
     var body: some View {
         if let deadline = prompt.deadline {
             TimelineView(.periodic(from: .now, by: 0.25)) { context in
-                let left = max(0, deadline / 1000 - context.date.timeIntervalSince1970)
-                let share = min(1, left / max(1, prompt.total / 1000))
+                let left = max(0, deadline.timeIntervalSince(context.date))
+                let share = min(1, left / max(1, prompt.total))
                 Text("\(Int(left.rounded(.up)))")
                     .font(.cute(m(16), .heavy))
                     .monospacedDigit()

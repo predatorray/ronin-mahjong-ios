@@ -1,11 +1,11 @@
 import Foundation
+import MahjongEngine
 import Observation
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
 
-/// Apple's language model on this device, which plays for the AI agents. The engine writes the
-/// questions, checks the answers and has a bot decide where there is none (core/src/agent.ts).
+/// Whether Apple's language model on this device can play for the AI agents.
 @MainActor
 @Observable
 final class AgentModel {
@@ -20,38 +20,11 @@ final class AgentModel {
     }
 
     private(set) var status = AgentModel.current()
-    @ObservationIgnored private var asking: [Int: Task<Void, Never>] = [:]
 
     /// The status can change at any time, also while the app is on the screen.
     func refresh() {
         let now = AgentModel.current()
         if now != status { status = now }
-    }
-
-    /// Hands over the number of the model's choice, or nil when it has none.
-    func ask(_ question: ModelQuestion, answer: @escaping @MainActor (Int?) -> Void) {
-        asking[question.id] = Task {
-            var choice: Int?
-            do {
-                choice = try await AgentModel.choose(question)
-            } catch {
-                print("agent:", error)
-            }
-            // an id that was taken back can already stand for another question
-            guard !Task.isCancelled else { return }
-            asking[question.id] = nil
-            answer(choice)
-        }
-    }
-
-    func forget(_ id: Int) {
-        asking.removeValue(forKey: id)?.cancel()
-    }
-
-    /// The engine has started again and knows nothing of its earlier questions.
-    func forgetAll() {
-        asking.values.forEach { $0.cancel() }
-        asking = [:]
     }
 
     private static func current() -> Status {
@@ -64,10 +37,14 @@ final class AgentModel {
         #endif
         return .unsupported
     }
+}
 
+/// Puts the questions of the engine to Apple's language model. The engine checks the answers, and has a
+/// bot decide where there is none.
+struct AppleLanguageModel: MahjongEngine.LanguageModel {
     private struct Unsupported: Error {}
 
-    private static func choose(_ question: ModelQuestion) async throws -> Int {
+    func choose(_ question: ModelQuestion) async throws -> Int {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             // the model cannot write anything but one of the numbers

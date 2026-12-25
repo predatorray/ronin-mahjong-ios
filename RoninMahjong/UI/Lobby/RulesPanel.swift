@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 extension RuleConfig {
@@ -8,7 +9,6 @@ extension RuleConfig {
         plain.length = standard.length
         plain.turnSeconds = standard.turnSeconds
         plain.callSeconds = standard.callSeconds
-        plain.sraBits = standard.sraBits
         return plain == standard
     }
 }
