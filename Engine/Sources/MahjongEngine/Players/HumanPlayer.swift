@@ -11,7 +11,7 @@ public enum TableAction: Equatable, Sendable {
 /// up.
 @EngineActor
 final class HumanPlayer: Decider {
-    enum Choice {
+    enum Choice: Equatable {
         case turn(TurnOptions)
         case call(CallOptions)
     }
@@ -19,7 +19,7 @@ final class HumanPlayer: Decider {
     struct Question {
         /// Keeps a late tap from answering the next question.
         let id: Int
-        let choice: Choice
+        var choice: Choice
         let deadline: Date?
     }
 
@@ -56,8 +56,14 @@ final class HumanPlayer: Decider {
 
     func decide(_ options: CallOptions, seat: Int, in game: GameState) async -> CallAction {
         await ask(.call(options), seconds: game.rules.callSeconds) { action in
-            CallAction(action).flatMap { options.allows($0) ? $0 : nil }
+            guard case .call(let left) = question?.choice, let action = CallAction(action), left.allows(action) else { return nil }
+            return action
         } ?? .pass
+    }
+
+    func update(_ options: CallOptions) {
+        guard case .call(let old) = question?.choice, old != options else { return }
+        question!.choice = .call(options)
     }
 
     /// Returns nil when the time is up. 0 seconds mean that there is no limit.

@@ -5,6 +5,12 @@ protocol Decider: AnyObject {
     func decide(_ options: TurnOptions, seat: Int, in game: GameState) async -> TurnAction
     /// Only asked when there is more to do than pass.
     func decide(_ options: CallOptions, seat: Int, in game: GameState) async -> CallAction
+    /// Somebody else has answered, and this is what can still be called.
+    func update(_ options: CallOptions)
+}
+
+extension Decider {
+    func update(_ options: CallOptions) {}
 }
 
 /// Takes as long as a player who thinks for `average` on average, so that people can follow the game.

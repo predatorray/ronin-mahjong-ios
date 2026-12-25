@@ -164,6 +164,61 @@ struct LocalGameTests {
     }
 }
 
+/// Discards what it draws, and calls pon after a moment.
+@EngineActor
+private final class PonPlayer: Decider {
+    func decide(_ options: TurnOptions, seat: Int, in game: GameState) async -> TurnAction { options.fallback }
+
+    func decide(_ options: CallOptions, seat: Int, in game: GameState) async -> CallAction {
+        try? await Task.sleep(for: .milliseconds(100))
+        return options.pon.first.map(CallAction.pon) ?? .pass
+    }
+}
+
+@EngineActor
+struct LostCallTests {
+    @Test func nobodyWaitsForACallThatHasLost() async throws {
+        let human = HumanPlayer(discardsAlone: { false }, changed: {})
+        let game = Game(state: GameState(host: "local"), peer: "local", bus: LocalBus(peer: "local"), pace: { .zero }) { player in
+            player.kind == .human ? human as any Decider : PonPlayer()
+        }
+        // the last player discards the 5m: we could chi it, but the one across has a pair
+        game.riggedWalls = [1: wall(
+            ["46m19p2589s12347z", "147m258p369s1234z", "55m147p147s56677z", "19m28p369s123456z"], draws: "9m9m9p5m")]
+        let players = (0..<4).map {
+            Player(controller: "local", name: "", avatar: "rin", kind: $0 == 0 ? .human : .bot)
+        }
+        game.post(GameEvent.start(players, TestApp.rules, primeBits: 16))
+        try await until("the first turn") { human.question != nil }
+        guard case .turn(let options) = human.question!.choice else { return #expect(Bool(false)) }
+        human.answer(human.question!.id, .discard(index: options.drawn!, riichi: false))
+        try await until("the offer") {
+            if case .call(let options) = human.question?.choice { options.chi.count == 1 && options.pon.isEmpty } else { false }
+        }
+        // the question goes away without an answer
+        try await until("the pon") { !game.state.hand!.seats[2].melds.isEmpty }
+        #expect(human.question == nil)
+        #expect(game.state.hand!.seats[0].melds.isEmpty)
+        #expect(game.rejections == [])
+        game.close()
+    }
+
+    @Test func whatIsLeftCanStillBeCalled() async throws {
+        let human = HumanPlayer(discardsAlone: { false }, changed: {})
+        var options = CallOptions(hand: [], tile: 0, from: 3, ron: true, chi: [[1, 2]])
+        let action = Task { [options] in await human.decide(options, seat: 0, in: GameState(host: "local")) }
+        try await until("the question") { human.question != nil }
+        let id = human.question!.id
+        options.chi = []
+        human.update(options)
+        #expect(human.question!.id == id && human.question!.choice == .call(options))
+        // tapped too late
+        human.answer(id, .option(Prompt.Option(action: .chi, indices: [1, 2], tiles: [])))
+        human.answer(id, .ron)
+        #expect(await action.value == .ron)
+    }
+}
+
 struct MeldTests {
     private func look(_ meld: DeclaredMeld) -> String {
         Meld(meld, of: 0).tiles.map { tile in

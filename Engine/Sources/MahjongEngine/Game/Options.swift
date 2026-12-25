@@ -131,7 +131,9 @@ extension GameState {
         }
         var options = CallOptions(hand: held, tile: window.tile, from: window.from)
         options.ron = canRon(h, seat, held.map(\.tile))
-        guard window.source == .discard, !window.isLast, h.seats[seat].riichi == nil else { return options }
+        guard window.source == .discard, !window.isLast, h.seats[seat].riichi == nil else {
+            return options.leavingOutBeaten(by: window, seat, rules)
+        }
 
         let called = Tile.kind(window.tile)
         /// Leaves out calls after which nothing may be discarded, and those that look like another one.
@@ -153,6 +155,28 @@ extension GameState {
                 options.chi += offers(.chi, tiles(of: called + a).flatMap { x in tiles(of: called + b).map { [x, $0] } })
             }
         }
-        return options
+        return options.leavingOutBeaten(by: window, seat, rules)
+    }
+}
+
+extension CallOptions {
+    /// Leaves out what has already lost to the answer of somebody else, so that nobody has to wait for
+    /// it. Ron goes before pon and kan, and these before chi.
+    fileprivate func leavingOutBeaten(by window: CallWindow, _ seat: Int, _ rules: RuleConfig) -> CallOptions {
+        // in the order in which they win when only one of them can
+        let players = (1...3).map { (window.from + $0) % 4 }
+        let others = players.filter { $0 != seat }
+        let rons = others.filter { window.answers[$0] == .ron }
+        var left = self
+        if !rons.isEmpty {
+            left.pon = []
+            left.kan = []
+            left.chi = []
+        }
+        if others.contains(where: { window.answers[$0] == .pon || window.answers[$0] == .kan }) { left.chi = [] }
+        // a third ron can still abort the hand
+        let canAbort = rules.tripleRonAbort && others.allSatisfy { window.answers[$0] == nil || window.answers[$0] == .ron }
+        if !rules.doubleRon, !canAbort, players.prefix(while: { $0 != seat }).contains(where: rons.contains) { left.ron = false }
+        return left
     }
 }

@@ -26,6 +26,8 @@ final class Game {
     private var deciders: [Int: (player: Player, decider: any Decider)] = [:]
     private var hands: [Int: OwnHand] = [:]
     private var jobs: [Job: Task<Void, Never>] = [:]
+    /// The jobs that are done. What they have led to can still be on its way to the others.
+    private var done: Set<Job> = []
 
     /// What this device knows about one of its seats in the current hand.
     private struct OwnHand {
@@ -141,8 +143,11 @@ final class Game {
         for (job, task) in jobs where job.hand != state.hand?.number || job.moment != state.hand?.moment {
             task.cancel()
             jobs[job] = nil
+            done.remove(job)
         }
     }
+
+    private func job(of seat: Int, _ hand: HandState) -> Job { Job(hand: hand.number, moment: hand.moment, seat: seat) }
 
     // MARK: Work
 
@@ -193,10 +198,11 @@ final class Game {
 
     /// Does something for a seat, once in each step.
     private func start(_ seat: Int, _ hand: HandState, _ work: @escaping @EngineActor () async throws -> HandEvent) {
-        let job = Job(hand: hand.number, moment: hand.moment, seat: seat)
+        let job = job(of: seat, hand)
         guard jobs[job] == nil else { return }
         jobs[job] = Task { [weak self] in
             guard let event = try? await work(), !Task.isCancelled else { return }
+            self?.done.insert(job)
             self?.post(.hand(hand.number, seat: seat, event))
         }
     }
@@ -246,8 +252,15 @@ final class Game {
         case .calls:
             guard let held = heldTiles(seat), let options = game.callOptions(seat, held),
                   let decider = decider(of: seat) else { return }
+            decider.update(options)
+            let job = job(of: seat, hand)
+            if !options.isChoice, !done.contains(job) {
+                // somebody else was faster, so do not think any longer
+                jobs.removeValue(forKey: job)?.cancel()
+            }
             start(seat, hand) { [self] in
                 let action = options.isChoice ? await decider.decide(options, seat: seat, in: game) : .pass
+                try Task.checkCancellation()
                 hands[seat]?.plannedMeld = action.tiles
                 return switch action {
                 case .pass: .answer(.pass, hand: nil)

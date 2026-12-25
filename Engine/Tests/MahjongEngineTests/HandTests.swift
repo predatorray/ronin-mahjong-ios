@@ -56,6 +56,40 @@ struct HandTests {
         #expect(table.outcome.wins.map(\.seat) == Array(1...winners))
     }
 
+    @Test func callsThatHaveLostAreNotOffered() throws {
+        // the second player can chi the 5m of the first one, the third one has a pair and the fourth one waits for it
+        var table = try TestTable(wall(
+            ["189m258p369s1234z", "46m19p2589s12347z", "55m147p147s56677z", "46m34577p234678s"], draws: "5m"))
+        func offers(_ seat: Int) -> [String] {
+            let options = table.game.callOptions(seat, table.held(seat))!
+            return [("ron", options.ron), ("pon", !options.pon.isEmpty), ("chi", !options.chi.isEmpty)].filter(\.1).map(\.0)
+        }
+        try table.discard(0, "5m")
+        #expect([1, 2, 3].map(offers) == [["chi"], ["pon"], ["ron"]])
+        var first = table
+        try table.send(2, .answer(.pon, hand: nil))
+        #expect([1, 3].map(offers) == [[], ["ron"]])
+        try first.ron(3)
+        table = first
+        #expect([1, 2].map(offers) == [[], []])
+    }
+
+    @Test(arguments: [(true, true, true), (false, true, true), (false, false, false)])
+    func aRonAfterAnotherOne(double: Bool, abort: Bool, isOffered: Bool) throws {
+        var rules = RuleConfig()
+        rules.doubleRon = double
+        rules.tripleRonAbort = abort
+        var table = try TestTable(HandTests.tripleRon, rules: rules)
+        try table.discard(0, "5m")
+        try table.ron(2)
+        #expect(table.game.callOptions(3, table.held(3))!.ron == isOffered)
+        // sits before the winner
+        #expect(table.game.callOptions(1, table.held(1))!.ron)
+        try table.send(1, .answer(.pass, hand: nil))
+        // three can no longer win
+        #expect(table.game.callOptions(3, table.held(3))!.ron == double)
+    }
+
     @Test func aRonNeedsAYaku() throws {
         // 4z completes the hand, but it is open and worth nothing
         var table = try TestTable(wall(
