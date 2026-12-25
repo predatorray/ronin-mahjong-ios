@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 import UIKit
 
@@ -35,6 +36,9 @@ struct LobbyView: View {
             .padding(.top, max(m(12), m.safe.top))
             .padding(.bottom, max(m(12), m.safe.bottom))
             .padding(.horizontal, m.sideInset)
+            if case .unavailable(let reason) = snapshot.problem {
+                ConnectionNotice(title: t("error.network"), text: reason, atTop: false, retry: model.reconnect)
+            }
         }
         .frame(width: m.size.width, height: m.size.height)
     }

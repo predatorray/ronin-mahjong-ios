@@ -1,16 +1,17 @@
 import Foundation
+import MahjongEngine
 
 /// The player's preferences, kept in UserDefaults.
 struct AppSettings: Codable, Equatable {
     enum TileStyle: String, Codable, CaseIterable { case ivory, black }
     enum BotSpeed: String, Codable, CaseIterable {
         case fast, normal, slow
-        /// How long bots think on average. The engine makes them take at least a second.
-        var delayMs: Int {
+        /// How long bots think on average.
+        var pace: Duration {
             switch self {
-            case .fast: return 1000
-            case .normal: return 1700
-            case .slow: return 2700
+            case .fast: return .milliseconds(1000)
+            case .normal: return .milliseconds(1700)
+            case .slow: return .milliseconds(2700)
             }
         }
     }
@@ -33,7 +34,6 @@ struct AppSettings: Codable, Equatable {
     var musicVolume = 0.5
     var musicTrack = MusicTrack.onsen
     var rules = RuleConfig()
-    var network = NetworkSettings()
 
     init() {}
 
@@ -60,7 +60,6 @@ struct AppSettings: Codable, Equatable {
         read(.musicVolume, &musicVolume)
         read(.musicTrack, &musicTrack)
         read(.rules, &rules)
-        read(.network, &network)
     }
 
     private static let key = "settings"

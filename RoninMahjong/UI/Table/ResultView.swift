@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// The end of a hand: who won with what, or who was one tile away, and the new scores. When several
@@ -116,7 +117,7 @@ struct ResultView: View {
     }
 
     private var title: String {
-        guard let win else { return t("draw.\(result.draw ?? "aborted")") }
+        guard let win else { return result.draw.map { t("draw.\($0.rawValue)") } ?? "" }
         let name = table.seats[win.seat].player.name
         guard let from = win.from else { return t("result.winsTsumo", ["name": name]) }
         return t("result.winsRon", ["name": name, "from": table.seats[from].player.name])
@@ -124,9 +125,8 @@ struct ResultView: View {
 
     private var details: some View {
         VStack(spacing: m(10)) {
-            if let note = result.note { Text(note).font(.cute(m(12))).foregroundStyle(Color(hex: 0xc26a07)) }
             if let win { WinDetails(win: win, result: result, table: table, style: style).id(page) }
-            if result.type == .draw { draw }
+            if result.draw != nil { draw }
         }
         .frame(maxWidth: .infinity)
     }
@@ -139,7 +139,7 @@ struct ResultView: View {
                 .font(.cute(m(14), .heavy))
                 .foregroundStyle(Color.rose)
         }
-        if result.draw == "exhaustive" {
+        if result.draw == .exhaustive {
             VStack(spacing: m(5)) {
                 ForEach(0..<4) { p in
                     let hand = result.tenpai.first { $0.seat == p }
@@ -216,7 +216,7 @@ private struct WinDetails: View {
 
     private var lines: [Line] {
         var out = win.yaku.map { y in
-            Line(id: y.id, name: t.yaku(y.id, fallback: y.name),
+            Line(id: y.yaku.rawValue, name: t("yaku.\(y.yaku.rawValue)"),
                  value: y.yakuman > 1 ? t("result.doubleYakuman") : y.yakuman == 1 ? t("result.yakuman") : t("result.han", ["n": y.han]))
         }
         for (id, n) in [("dora", win.dora), ("aka", win.aka), ("ura", win.ura)] where n > 0 && win.yakuman == 0 {
@@ -257,8 +257,8 @@ private struct WinDetails: View {
                     if win.yakuman == 0 {
                         Text(t("result.hanFu", ["han": win.han, "fu": win.fu])).font(.cute(m(13)))
                     }
-                    if !win.limit.isEmpty {
-                        Text(t.limit(win.limit).capitalized).font(.cute(m(17), .heavy)).foregroundStyle(Color.rose)
+                    if let limit = win.limit {
+                        Text(t("limit.\(limit.rawValue)").capitalized).font(.cute(m(17), .heavy)).foregroundStyle(Color.rose)
                     }
                     Text(t.points(win.points))
                         .font(.cute(m(large ? 36 : 30), .black))

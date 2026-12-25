@@ -1,4 +1,5 @@
 import Foundation
+import MahjongEngine
 import Observation
 import UIKit
 
@@ -36,8 +37,11 @@ final class AppModel {
     /// False while the splash screen is up.
     private(set) var started = false
     var panel: Panel?
-    /// Set when the player gave up on a room that could not be reached.
-    private(set) var connectError: String?
+    /// Why the player cannot play online.
+    var signInProblem: GameCenter.Problem?
+
+    /// What the player wanted to do when that came up.
+    private var failedStart: Start?
 
     // play aids, reset with every hand
     var autoWin = false
@@ -50,21 +54,29 @@ final class AppModel {
 
     let feedback = Feedback()
     private let music = MusicPlayer()
-    let engine: EngineHost
+    let engine: Engine
     let agents = AgentModel()
+    private let gameCenter = GameCenter()
+    /// Signs the player in to Game Center and then opens the room.
+    private var signIn: Task<Void, Never>?
     private var engineUp = false
     /// The room of an invitation that was opened before the app was ready to join it.
     private var invited: String?
-    private var openedAt = Date()
     private var backgroundedAt: Date?
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     init(settings: AppSettings = .load()) {
         self.settings = settings
-        engine = EngineHost()
-        engine.onMessage = { [weak self] in self?.received($0) }
-        engine.load()
+        engine = Engine(storage: AppModel.savedGame, finder: GameKitRoomFinder(), model: AppleLanguageModel())
+        configure()
+        Task { [weak self, updates = engine.updates] in
+            for await update in updates { self?.received(update) }
+        }
     }
+
+    /// Where the engine keeps a game that the player left. On a Mac, all apps share the directory around ours.
+    private static let savedGame = URL.applicationSupportDirectory
+        .appending(path: "\(Bundle.main.bundleIdentifier ?? "RoninMahjong")/game.json")
 
     /// Get ready for the home page: its art, and the engine, which knows whether there is a game to
     /// continue. The home page also works before the engine does, so do not wait for that forever.
@@ -85,6 +97,7 @@ final class AppModel {
     var character: Character { .find(settings.avatar) }
     var playerName: String { settings.name.isEmpty ? localizer("home.defaultName") : settings.name }
     var table: TableState? { snapshot?.table }
+    var isSigningIn: Bool { signIn != nil }
 
     // MARK: - Getting into a game and out of it
 
@@ -100,8 +113,7 @@ final class AppModel {
     /// Go to the room that somebody invited to, from wherever the player is in the app.
     func join(_ room: String) {
         if let snapshot, snapshot.room == room {
-            panel = nil
-            if connectError != nil { reconnect() }
+            if snapshot.problem?.isFinal == true { open(.join(room)) } else { panel = nil }
         } else if snapshot == nil, saved?.room == room {
             // joining anew would give up the player's seat
             panel = nil
@@ -118,7 +130,7 @@ final class AppModel {
         switch snapshot.screen {
         case .connecting: return false
         case .lobby: return snapshot.isHost && snapshot.connected > 1
-        case .table: return snapshot.table?.final == nil
+        case .table: return snapshot.table?.final == nil && snapshot.problem?.isFinal != true
         }
     }
 
@@ -141,24 +153,42 @@ final class AppModel {
 
     func open(_ start: Start) {
         panel = nil
-        connectError = nil
-        openedAt = Date()
+        cancelSignIn()
         switch start {
         case .local: engine.send(.local)
-        case .host: engine.send(.host)
-        case .join(let room): engine.send(.join(room: room))
+        case .host: openOnline(start, .host)
+        case .join(let room): openOnline(start, .join(room: room))
         }
     }
 
+    private func openOnline(_ start: Start, _ command: EngineCommand) {
+        guard !gameCenter.isReady else { return engine.send(command) }
+        signIn = Task {
+            let problem = await gameCenter.signIn()
+            guard !Task.isCancelled else { return }
+            signIn = nil
+            signInProblem = problem
+            if problem == nil { engine.send(command) } else { failedStart = start }
+        }
+    }
+
+    func cancelSignIn() {
+        signIn?.cancel()
+        signIn = nil
+        signInProblem = nil
+        failedStart = nil
+    }
+
+    func retrySignIn() {
+        if let failedStart { open(failedStart) }
+    }
+
     func resume() {
-        connectError = nil
-        openedAt = Date()
         engine.send(.resume)
     }
 
     func leave() {
         panel = nil
-        connectError = nil
         engine.send(.leave)
     }
 
@@ -168,8 +198,6 @@ final class AppModel {
     }
 
     func reconnect() {
-        connectError = nil
-        openedAt = Date()
         engine.send(.reconnect)
     }
 
@@ -190,52 +218,30 @@ final class AppModel {
         engine.send(.ready)
     }
 
-    // MARK: - Messages from the engine
+    // MARK: - The engine
 
     private func configure() {
         let names = Dictionary(uniqueKeysWithValues: Character.all.map { ($0.id, $0.name(language)) })
         engine.send(.configure(EngineSettings(
             name: playerName, avatar: settings.avatar, botNames: names, rules: settings.rules,
-            botDelayMs: settings.botSpeed.delayMs, autoRiichiDiscard: settings.autoRiichiDiscard,
-            network: settings.network)))
+            botPace: settings.botSpeed.pace, autoRiichiDiscard: settings.autoRiichiDiscard)))
     }
 
-    func received(_ message: EngineMessage) {
-        switch message {
-        case .hello(let saved):
-            self.saved = saved
+    private func received(_ update: EngineUpdate) {
+        saved = update.saved
+        let old = snapshot, new = update.snapshot
+        if new != old { snapshot = new }
+        if let new { changed(from: old, to: new) }
+        if new?.screen != old?.screen { updateMusic() }
+        if new == nil, panel.map({ $0 == .menu || $0 == .rules || $0 == .invite || $0 == .leaveLobby || $0 == .endGame }) ?? false { panel = nil }
+        UIApplication.shared.isIdleTimerDisabled = new != nil
+        if !engineUp {
             engineUp = true
-            agents.forgetAll()
-            configure()
-            // the engine had to start again in the middle of a game
-            if snapshot != nil { engine.send(.resume) }
             followInvite()
-        case .snapshot(let new, let saved):
-            self.saved = saved
-            let old = snapshot
-            if new != old { snapshot = new }
-            if let new { changed(from: old, to: new) }
-            if new?.screen != old?.screen { updateMusic() }
-            if new == nil, panel.map({ $0 == .menu || $0 == .rules || $0 == .invite || $0 == .leaveLobby || $0 == .endGame }) ?? false { panel = nil }
-            UIApplication.shared.isIdleTimerDisabled = new != nil
-        case .error(let text):
-            print("engine:", text)
-        case .ask(let question):
-            agents.ask(question) { [engine] in engine.send(.answer(id: question.id, choice: $0)) }
-        case .forget(let id):
-            agents.forget(id)
         }
     }
 
     private func changed(from old: Snapshot?, to new: Snapshot) {
-        if new.screen == .connecting {
-            // PeerJS keeps trying for a while; give up on errors that will not go away
-            if let error = new.netError, Date().timeIntervalSince(openedAt) > 3 || error.contains("Could not connect to peer") {
-                connectError = error
-            }
-        } else {
-            connectError = nil
-        }
         // the last seat was taken, or the game has started
         if panel == .invite, new.lobby?.seats.contains(where: { $0 == nil }) != true { panel = nil }
         for call in new.calls where !(old?.calls.contains { $0.id == call.id } ?? false) {
@@ -295,15 +301,25 @@ final class AppModel {
     }
 
     func foregrounded() {
-        guard let since = backgroundedAt else { return }
+        guard backgroundedAt != nil else { return }
         backgroundedAt = nil
         updateMusic()
-        engine.send(.foreground(awayMs: Int(Date().timeIntervalSince(since) * 1000)))
+        engine.send(.foreground)
     }
 
     private func endBackgroundTask() {
         guard backgroundTask != .invalid else { return }
         UIApplication.shared.endBackgroundTask(backgroundTask)
         backgroundTask = .invalid
+    }
+}
+
+extension RoomProblem {
+    /// The player is out, and waiting does not help.
+    var isFinal: Bool {
+        switch self {
+        case .alreadyStarted, .removed, .otherVersion: return true
+        case .notFound, .unavailable: return false
+        }
     }
 }

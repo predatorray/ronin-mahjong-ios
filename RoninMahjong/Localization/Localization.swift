@@ -70,16 +70,6 @@ struct Localizer: Equatable {
         Strings.table(language)[key] ?? Strings.en[key]
     }
 
-    /// The name of a yaku; the engine's English name when there is no translation.
-    func yaku(_ id: String, fallback: String) -> String {
-        lookup("yaku.\(id)") ?? fallback
-    }
-
-    /// "mangan", "haneman", ...
-    func limit(_ name: String) -> String {
-        lookup("limit.\(name)") ?? name
-    }
-
     func wind(_ wind: Int) -> String {
         self("wind.\(wind)")
     }

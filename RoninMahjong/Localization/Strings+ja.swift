@@ -20,17 +20,10 @@ extension Strings {
         "home.about": "このゲームについて",
         // settings
         "settings.tabGameplay": "ゲーム",
-        "settings.tabNetwork": "ネットワーク",
         "settings.tileStyle": "牌のデザイン",
         "settings.tileRegular": "クラシック（白）",
         "settings.tileBlack": "ブラック",
         "settings.autoRiichi": "リーチ後の自動ツモ切り",
-        "settings.peerHost": "PeerJS ホスト",
-        "settings.port": "ポート",
-        "settings.path": "パス",
-        "settings.turnUrl": "TURN URL",
-        "settings.turnUser": "TURN ユーザー名",
-        "settings.turnCredential": "TURN 認証情報",
         // lobby
         "lobby.newGame": "新しい対局",
         "lobby.room": "ルーム {code}",
@@ -73,6 +66,7 @@ extension Strings {
         "level.hard": "上級",
         // app
         "app.connecting": "ルーム {code} に接続中…",
+        "app.signingIn": "Game Center にサインイン中…",
         // table
         "table.round": "{wind}{n}局",
         "table.shuffling": "公平にシャッフル中… {n}/4",
@@ -141,7 +135,8 @@ extension Strings {
         "draw.suucha": "途中流局: 四家立直",
         "draw.suukaikan": "途中流局: 四開槓",
         "draw.sanchahou": "途中流局: 三家和",
-        "draw.aborted": "局の中止",
+        "draw.replaced": "局の中止: ボットに交代しました",
+        "draw.tampered": "局の中止: 牌に不正な操作がありました",
         // final
         "final.title": "終局",
         "final.points": "{n} 点",
@@ -258,12 +253,8 @@ extension Strings {
         "settings.effects": "効果音",
         "settings.haptics": "振動",
         "settings.soundHelp": "iPhone の消音モードに従います。",
-        "settings.networkHelp": "プレイヤー同士は PeerJS のシグナリングサーバー（空欄なら無料の PeerJS クラウド。独自のサーバーは TLS 対応が必要）で接続し、その後は WebRTC で直接通信します。同じルームの全員が同じサーバーを使う必要があります。厳しいファイアウォールの環境では TURN サーバーを追加してください。",
-        "settings.networkReset": "既定に戻す",
-        "settings.optional": "任意",
         // about
         "about.text": "公平な配牌の、ゲームサーバーを使わないリーチ麻雀です。オンラインのルームでは、メンタルポーカー暗号を使って全員で牌山をシャッフルするため、ホストを含め誰も牌を見たり仕組んだりできません。",
-        "about.cross": "ウェブ版と一緒に遊べます。友だちはブラウザからも参加できます。",
         "about.credits": "牌の画像: FluffyStuff　音楽: Kistol、Tozan、t-man95、Tsorthan Grove、manuke（CC0）",
         "about.version": "バージョン {v}",
         // lobby
@@ -296,10 +287,18 @@ extension Strings {
         "result.next": "次の局へ",
         "result.nextWinner": "次の和了へ",
         "result.seeFinal": "最終結果へ",
+        // gameCenter
+        "gameCenter.title": "Game Center",
+        "gameCenter.signedOut": "オンラインのルームでは Game Center がプレイヤーをつなぎます。「設定」アプリの「Game Center」でサインインしてから、もう一度お試しください。",
+        "gameCenter.restricted": "この Game Center アカウントは、ほかのプレイヤーとの対戦が制限されています。「設定」アプリの「スクリーンタイム」で変更できます。",
+        "gameCenter.other": "Game Center を利用できないため、現在オンラインで遊べません: {reason}",
         // error
-        "error.connectTitle": "ルームに接続できません",
-        "error.connectText": "ルームコードとインターネット接続を確認してください。ホストがルームを開いている必要があります。",
-        "error.taken": "このルームは別の端末で開いているか、閉じられた直後です。1分ほど待ってからもう一度お試しください。",
+        "error.notFound": "まだ誰も見つかりません。ルームコードとインターネット接続を確認してください。ホストがルームを開いている必要があります。",
+        "error.network": "Game Center に接続できません",
+        "error.roomTitle": "このルームには入れません",
+        "error.alreadyStarted": "対局はすでに始まっています。ホストに新しいルームを開いてもらってください。",
+        "error.removed": "ホストがあなたの席をほかの人かボットに譲りました。",
+        "error.otherVersion": "ホストとアプリのバージョンが違います。両方の端末でアップデートすると一緒に遊べます。",
         // result
         "result.noten": "ノーテン",
         // table

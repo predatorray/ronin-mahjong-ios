@@ -20,17 +20,10 @@ extension Strings {
         "home.about": "关于",
         // settings
         "settings.tabGameplay": "游戏",
-        "settings.tabNetwork": "网络",
         "settings.tileStyle": "牌面风格",
         "settings.tileRegular": "经典（象牙白）",
         "settings.tileBlack": "黑色",
         "settings.autoRiichi": "立直后自动摸切",
-        "settings.peerHost": "PeerJS 主机",
-        "settings.port": "端口",
-        "settings.path": "路径",
-        "settings.turnUrl": "TURN 地址",
-        "settings.turnUser": "TURN 用户名",
-        "settings.turnCredential": "TURN 凭据",
         // lobby
         "lobby.newGame": "新对局",
         "lobby.room": "房间 {code}",
@@ -73,6 +66,7 @@ extension Strings {
         "level.hard": "困难",
         // app
         "app.connecting": "正在连接房间 {code}…",
+        "app.signingIn": "正在登录 Game Center…",
         // table
         "table.round": "{wind}{n}局",
         "table.shuffling": "正在公平洗牌… {n}/4",
@@ -141,7 +135,8 @@ extension Strings {
         "draw.suucha": "途中流局：四家立直",
         "draw.suukaikan": "途中流局：四开杠",
         "draw.sanchahou": "途中流局：三家和",
-        "draw.aborted": "本局中止",
+        "draw.replaced": "本局中止：已由机器人接手",
+        "draw.tampered": "本局中止：有人对牌做了手脚",
         // final
         "final.title": "对局结束",
         "final.points": "{n} 点",
@@ -258,12 +253,8 @@ extension Strings {
         "settings.effects": "音效",
         "settings.haptics": "振动",
         "settings.soundHelp": "声音会遵循 iPhone 的静音开关。",
-        "settings.networkHelp": "玩家通过 PeerJS 信令服务器互相发现（留空则使用免费的 PeerJS 云服务，自建服务器需支持 TLS），之后通过 WebRTC 直接通信。同一房间的所有人需要使用相同的服务器。如果玩家处于严格的防火墙之后，请添加 TURN 服务器。",
-        "settings.networkReset": "恢复默认",
-        "settings.optional": "可选",
         // about
         "about.text": "发牌公平、无需游戏服务器的日本立直麻将。在线房间中，牌山由所有玩家用心理扑克（mental poker）密码学共同洗牌，包括房主在内，谁都无法偷看或做牌。",
-        "about.cross": "可与网页版一起玩：好友可以从任意浏览器加入。",
         "about.credits": "牌面图案：FluffyStuff　音乐：Kistol、Tozan、t-man95、Tsorthan Grove、manuke（CC0）",
         "about.version": "版本 {v}",
         // lobby
@@ -296,10 +287,18 @@ extension Strings {
         "result.next": "下一局",
         "result.nextWinner": "下一位赢家",
         "result.seeFinal": "查看最终结果",
+        // gameCenter
+        "gameCenter.title": "Game Center",
+        "gameCenter.signedOut": "在线房间通过 Game Center 连接玩家。请在“设置”应用的“Game Center”中登录，然后重试。",
+        "gameCenter.restricted": "此 Game Center 账户不允许与他人对战。可以在“设置”应用的“屏幕使用时间”中更改。",
+        "gameCenter.other": "无法使用 Game Center，暂时不能进行在线对局：{reason}",
         // error
-        "error.connectTitle": "无法连接房间",
-        "error.connectText": "请检查房间号和网络连接，并确认房主已打开房间。",
-        "error.taken": "该房间仍在其他设备上打开，或刚刚关闭。请稍后再试。",
+        "error.notFound": "还没有找到任何人。请检查房间号和网络连接，并确认房主已打开房间。",
+        "error.network": "无法连接 Game Center",
+        "error.roomTitle": "你不在这个房间中",
+        "error.alreadyStarted": "对局已经开始。请让房主新建一个房间。",
+        "error.removed": "房主已将你的座位让给其他人或机器人。",
+        "error.otherVersion": "你和房主的应用版本不同。双方都更新后即可一起玩。",
         // result
         "result.noten": "未听牌",
         // table

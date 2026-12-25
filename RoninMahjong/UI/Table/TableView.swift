@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// The mahjong table.
@@ -178,7 +179,7 @@ struct TableView: View {
 
     /// Of the hand after discarding the lifted tile, or of the hand as it is.
     private var waits: [Wait] {
-        if let lifted, let after = table.prompt?.waitsAfter[String(lifted)] { return after }
+        if let lifted, let after = table.prompt?.waitsAfter[lifted] { return after }
         return table.waits
     }
 
@@ -206,7 +207,7 @@ struct TableView: View {
     private var overlays: some View {
         if let n = table.shuffled {
             notice { Text(t("table.shuffling", ["n": n])) }
-        } else if table.step == "deal" {
+        } else if table.result == nil, table.seats[0].hand.contains(where: { $0.t == nil }) {
             notice { Text(t("table.gettingReady")) }
         }
         if let final = table.final, table.result == nil || !showResult {
@@ -214,9 +215,14 @@ struct TableView: View {
         } else if let result = table.result, snapshot.calls.isEmpty {
             ResultView(model: model, table: table, result: result, last: table.final != nil) { seenResult = table.hand }
         }
-        if !snapshot.linked, table.final == nil {
-            lost
+        if !snapshot.linked, table.final == nil, snapshot.problem?.isFinal != true {
+            ConnectionNotice(title: t("table.lost"), text: networkProblem ?? t("table.lostText"), retry: model.reconnect)
         }
+    }
+
+    private var networkProblem: String? {
+        if case .unavailable(let reason) = snapshot.problem { return reason }
+        return nil
     }
 
     /// The result of the last hand stays until the player moves on to the standings.
@@ -233,26 +239,6 @@ struct TableView: View {
         .padding(.horizontal, m(20))
         .padding(.vertical, m(12))
         .background(Capsule().fill(Color.plum.opacity(0.88)))
-        .frame(width: m.size.width, height: m.size.height)
-    }
-
-    private var lost: some View {
-        VStack {
-            HStack(spacing: m(12)) {
-                Image(systemName: "wifi.exclamationmark").font(.system(size: m(20), weight: .bold))
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(t("table.lost")).font(.cute(m(15), .heavy))
-                    Text(t("table.lostText")).font(.cute(m(12), .semibold))
-                }
-                CandyButton(title: t("table.reconnect"), candy: .honey, size: 13) { model.reconnect() }
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, m(18))
-            .padding(.vertical, m(8))
-            .background(Capsule().fill(Color(hex: 0xb23a52)))
-            .padding(.top, max(m(10), m.safe.top))
-            Spacer()
-        }
         .frame(width: m.size.width, height: m.size.height)
     }
 }

@@ -5,7 +5,7 @@
 </div>
 
 <p align="center">
-  <i><a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a> のアプリ版です。Web 版と同じプロトコルを使うため、<br>アプリの友だちもブラウザの友だちも同じ卓で遊べます。</i>
+  <i><a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a> のアプリ版です。ルームは Web 版とつながっていないため、<br>同じ卓で遊ぶには全員にアプリが必要です。</i>
 </p>
 
 <p align="center">
@@ -47,8 +47,8 @@
 
 ## 特長
 
-* **誰とでも遊べる**：4人での対戦はもちろん、人間とルールベースのボット（初級／中級／上級）を自由に組み合わせられます。友だちはアプリからでもブラウザからでも参加できます。
-* **ゲームサーバーなし**：プレイヤー同士が直接通信します。使うサーバーは PeerJS のシグナリングサーバーと、任意の TURN サーバーだけです。
+* **誰とでも遊べる**：4人での対戦はもちろん、人間とルールベースのボット（初級／中級／上級）を自由に組み合わせられます。
+* **ゲームサーバーなし**：Game Center がプレイヤーを引き合わせ、その後は端末同士が直接通信します。牌を知るサーバーも、点数を管理するサーバーもありません。
 * **配る人がいない**：牌山のシャッフルと配牌は、全員が参加する暗号処理で行います。各局の終了時には監査も行います。
 * **一般的なオンラインルール**（天鳳／雀魂準拠）：Web 版と同じルールです。詳しくは Web 版の [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md)（英語）をご覧ください。
 * **オリジナルのアニメ調キャラクター8人**：選んだキャラクターがホーム画面で迎えてくれ、タップすると応えます。それぞれに変わる表情と専用の日本語ボイスがあり、大きな発声ではカットインも入ります。
@@ -58,7 +58,7 @@
 * **English・简体中文・繁體中文・日本語に対応**：システムの言語に合わせて表示され、ホーム画面や設定で変更できます。
 * **AI エージェント**：Apple Intelligence を使い、デバイス上で動きます。[詳しくはこちら](#ai-エージェント)。
 
-API キーが必要な AI エージェントは省いています。ブラウザのホストが席につけた AI エージェントは、そのまま対局に参加できます。
+API キーが必要な AI エージェントは省いています。
 
 ## Mac で動かす
 
@@ -69,19 +69,28 @@ macOS 14 以降が必要です。Apple シリコンと Intel のどちらでも�
 3. アプリを開きます。Apple の公証を受けていないため、macOS にブロックされます。メッセージは閉じてください。
 4. **システム設定 → プライバシーとセキュリティ** を開き、下の **セキュリティ** にある **このまま開く** をクリックします。このボタンが表示されるのは、アプリを開こうとしてから約1時間です。
 
-次からは、ほかのアプリと同じように開けます。自分でビルドする場合は、下の手順で Xcode のプロジェクトを開き、実行先に **My Mac (Mac Catalyst)** を選びます。
+次からは、ほかのアプリと同じように開けます。ダウンロード版ではボットや AI エージェントと対局できますが、オンライン対局はできません。Apple が Game Center の利用を、有料の開発者アカウントで署名したアプリに限っているためです。自分でビルドする場合は、下の手順で Xcode のプロジェクトを開き、実行先に **My Mac (Mac Catalyst)** を選びます。
 
 ## iPhone で動かす
 
-App Store では公開していません。Xcode 16 以降（お使いの iPhone の iOS に対応したもの）を入れた Mac と Apple ID が必要です。有料の開発者アカウントは不要です。
+App Store では公開していません。Xcode 16 以降（お使いの iPhone の iOS に対応したもの）を入れた Mac と Apple ID が必要です。オンライン対局には[有料の開発者アカウント](#オンライン対局には開発者アカウントが必要)も必要です。
 
 1. `RoninMahjong.xcodeproj` を開きます。
-2. プロジェクト、**RoninMahjong** ターゲット、**Signing & Capabilities** の順に選び、自分の **Team** を設定します。Bundle Identifier が使用済みと表示されたら、独自のものに変更してください。
+2. プロジェクト、**RoninMahjong** ターゲット、**Signing & Capabilities** の順に選び、自分の **Team** を設定します。Bundle Identifier が使用済みと表示されたら、独自のものに変更してください。無料の Apple ID の場合は、機能の一覧から **Game Center** も削除します。残したままでは Xcode がアプリに署名できません。
 3. iPhone を接続し、スキームの横で実行先に選びます。
 4. iPhone で **設定 → プライバシーとセキュリティ → デベロッパモード** をオンにします。このスイッチは、一度 Xcode に接続すると表示されます。
 5. **Run**（⌘R）を押します。アプリがまだ信頼されていない場合は、**設定 → 一般 → VPN とデバイス管理** で許可してください。
 
 無料の Apple ID では、7日たつとアプリが開かなくなります。Xcode からもう一度実行すると、また使えるようになります。
+
+### オンライン対局には開発者アカウントが必要
+
+Game Center は、登録されたアプリでしか使えません。
+
+1. [Apple Developer Program](https://developer.apple.com/programs/) に加入し、Xcode でその Team を選びます。
+2. [App Store Connect](https://appstoreconnect.apple.com) で、Xcode と同じ Bundle Identifier のアプリを作成し、Game Center をオンにします。
+
+同じルームに入れるのは、Bundle Identifier が同じアプリだけです。友だちには TestFlight などで自分のアプリを配ってください。
 
 ## 遊び方
 
@@ -102,40 +111,29 @@ AI エージェントは、デバイス上の Apple の言語モデルが打牌�
 
 ### オンライン対局について
 
-* 招待リンクと QR コード（`roninmahjong://room/…`）を開くと、アプリが起動してそのままルームに入ります。そのため、友だちの端末にもアプリが必要です。ブラウザの友だちはルームコードを入力してください。チャットアプリでリンクをタップできないときは、メッセージをコピーして **ルームに参加** の **ペースト** を使います。
-* 初めてのオンライン対局では、ローカルネットワークへのアクセス許可を求められます。許可しないと、同じ Wi-Fi のプレイヤー同士が接続できないことがあります。
+* 全員が Game Center にサインインしている必要があります。ルームを作成するときや参加するときに、アプリがサインインを求めます。
+* 招待リンクと QR コード（`roninmahjong://room/…`）を開くと、アプリが起動してそのままルームに入ります。チャットアプリでリンクをタップできないときは、メッセージをコピーして **ルームに参加** の **ペースト** を使います。
+* ローカルネットワークへのアクセスを求められたら、許可してください。同じ Wi-Fi のプレイヤー同士が直接つながります。
 * ボットはホストの端末で動くため、ホストはアプリを開いたままにしてください。ホストが数秒以上ほかのアプリに切り替えると対局は止まり、戻ると再開します。ゲストも同じように離れて戻れます。
-* 初期設定では、ブラウザと同じく無料の PeerJS クラウドを使って接続相手を見つけます。自前の PeerJS サーバーと TURN サーバーは **設定 → ネットワーク** で設定できます。シグナリングサーバーはルームの全員が同じものを使う必要があり、TLS 対応が必須です。
+* プレイヤーが戻ってこないときは、ホストがその人のアイコンの下の **切断中** をタップしてボットに交代できます。その人の鍵がないと続けられないため、進行中の局は中止になります。
+* アプリを終了すると、オンライン対局は再開できません。ボットとの対局は再開できます。
 
 ## しくみ
 
-ルール、ボット、通信のコードは Web 版のものをそのまま使い、`core/vendor` に置いています。対局中の全員が同じ暗号化イベントログを再生し、まったく同じ卓の状態にたどり着く必要があるため、Swift で書き直すと食い違うおそれがあります。アプリはこのコードを非表示の Web ビューで動かしており、WebRTC もそこから利用します。画面に見えるものはすべてネイティブの SwiftUI です。
+アプリは、SwiftUI の画面と、`Engine` にあるエンジンの2つでできています。エンジンは Swift パッケージで、ルール、ボット、オンラインのルームを受け持ちます。画面はエンジンにコマンドを送り、返ってきた卓のスナップショットを表示します（`Engine.swift`、`Snapshot.swift`）。
 
-AI エージェントの番になると、エンジンが意味のある手だけを選び、番号付きのリストにしてモデルに説明します（`core/src/agentPrompt.ts`）。`AgentModel.swift` は Apple の [Foundation Models](https://developer.apple.com/documentation/foundationmodels) フレームワークに質問を渡し、モデルはその番号のどれかでしか答えられません。この部分のビルドには Xcode 26 以降が必要で、Xcode 16 では省かれます。
+信頼できる配り手がいないため、配牌は全員で行います。各席が順番に牌山を暗号化してシャッフルし、牌は4人全員の鍵がそろわないと読めません。ツモのとき、ほかのプレイヤーはその牌の鍵だけを送ります。局が終わると全員が鍵を公開し、牌を差し替えた人がいないかを各端末が確認します。暗号処理には [swift-mental-poker-toolkit](https://github.com/predatorray/swift-mental-poker-toolkit) を使っています。
 
-Swift はコマンドを送り（`core/src/bridge.ts`、`EngineMessages.swift`）、卓のスナップショットを受け取ります（`core/src/snapshot.ts`、`Snapshot.swift`）。片方を変更したら、もう片方も合わせて変更してください。プロトコルの詳細と既知の制限は、Web 版の [PROTOCOL.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/PROTOCOL.md)（英語）をご覧ください。
+審判もいません。各端末が対局の状態をすべて持ち、すべての手をルールに照らして確認します。そのためには、全員が同じイベントを同じ順番で受け取る必要があります。プレイヤーは Game Center が用意した接続を使い、Raft アルゴリズムで順番を決めます。これは [swift-dandelion-mesh](https://github.com/predatorray/swift-dandelion-mesh) の役目です。
+
+AI エージェントの番になると、エンジンが意味のある手だけを選び、番号付きのリストにしてモデルに説明します（`AgentPrompt.swift`）。`AgentModel.swift` は Apple の [Foundation Models](https://developer.apple.com/documentation/foundationmodels) フレームワークに質問を渡し、モデルはその番号のどれかでしか答えられません。この部分のビルドには Xcode 26 以降が必要で、Xcode 16 では省かれます。
 
 ## 開発
 
-ビルド済みのエンジンがリポジトリに含まれているため、`core` を変更しない限り Xcode だけで足ります。
+プロジェクトを開くと、Xcode が必要なパッケージを自動で取得します。エンジンにはテストがあり、シミュレートしたネットワーク上のオンライン対局も含めて、対局を最後まで行います。シミュレータも Game Center も不要で、Linux でも動きます。
 
 ```bash
-cd core
-npm install
-npm test
-npm run build
-```
-
-隣に置いた Web 版のリポジトリから変更を取り込むには：
-
-```bash
-npm run sync -- ../../ronin-mahjong
-```
-
-ビルドしたエンジンを Chromium 上で Web 版と対局させるには、Playwright と、`npm ci && npx vite build` を済ませた Web 版のリポジトリが必要です。
-
-```bash
-node e2e/interop.mjs ../../ronin-mahjong
+swift test --package-path Engine
 ```
 
 ### ディレクトリ構成
@@ -143,11 +141,10 @@ node e2e/interop.mjs ../../ronin-mahjong
 | パス | 内容 |
 |------|------|
 | `RoninMahjong/UI` | SwiftUI の画面。卓上の牌は Core Animation のレイヤーで描画 |
-| `RoninMahjong/App` | アプリの状態、設定、キャラクター、サウンド、振動 |
-| `RoninMahjong/Engine` | ゲームエンジンの実行とメッセージの変換 |
+| `RoninMahjong/App` | アプリの状態、設定、キャラクター、Game Center へのサインイン、サウンド、振動 |
 | `RoninMahjong/Localization` | すべてのテキスト。言語ごとに1ファイル |
-| `RoninMahjong/Resources` | 画像、ボイス、効果音、BGM、ビルド済みのエンジン |
-| `core` | エンジン。TypeScript から `Resources/Engine/ronin-core.html` を生成 |
+| `RoninMahjong/Resources` | 画像、ボイス、効果音、BGM |
+| `Engine` | ゲームエンジン（Swift パッケージ）。ルール、ボット、AI エージェント、暗号化した配牌、オンラインのルーム |
 | `tools/assets` | 画像、効果音、BGM を作成したスクリプト |
 
 ## クレジット

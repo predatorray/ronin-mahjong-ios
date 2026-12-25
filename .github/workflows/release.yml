@@ -40,6 +40,8 @@ jobs:
           cat > notes.md <<'EOF'
           **Mac:** download the zip below, unpack it and open the app. It runs on Apple silicon and Intel, on macOS 14 or later.
 
+          This download is for games against bots and AI agents. Online games need Game Center, which Apple only allows in apps signed with a developer account. Build the app in Xcode for those.
+
           The app is not notarized by Apple, so macOS blocks it the first time. Try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
           EOF
           gh release create "$GITHUB_REF_NAME" RoninMahjong-mac-*.zip --verify-tag \
