@@ -56,6 +56,7 @@
 * **日式背景音樂**：對局中播放，可在 **設定 → 聲音** 中從五首曲子裡選擇，也可以關閉。
 * **全程橫向畫面**：從 iPhone SE 到 13 吋 iPad 都能適配，在 Mac 上視窗大小可以隨意調整。
 * **支援 English、简体中文、繁體中文和日本語**：預設跟隨系統語言，可在主介面或設定中切換。
+* **AI 代理**：借助 Apple Intelligence，直接在裝置上執行。[詳見下文](#ai-代理)。
 
 本版本去掉了需要 API 金鑰的 AI 代理。如果瀏覽器房主安排了 AI 代理入座，它仍可照常參與對局。
 
@@ -88,7 +89,16 @@
 * **建立房間**：身邊的好友掃描空位上的 QR Code 即可加入，點一下 QR Code 可以放大。遠處的好友可以用邀請連結或房號加入。房主可以用機器人補滿空位。
 * **加入房間**：開啟邀請連結，用 iPhone 相機或在 App 內掃描房主的 QR Code，或輸入房號。
 
-點一下主介面上的名牌，可以更換名字或角色。在房間裡，房主點一下座位即可安排好友或機器人入座。
+點一下主介面上的名牌，可以更換名字或角色。在房間裡，房主點一下座位即可安排好友、機器人或 AI 代理入座。
+
+### AI 代理
+
+AI 代理是由裝置上的 Apple 語言模型決定出牌的角色。房主點一下座位，選擇 **AI 代理** 即可，**與機器人對局** 中也能使用。
+
+* 需要 iOS、iPadOS 或 macOS 26 以上版本，並且裝置和所在地區支援 Apple Intelligence。不符合條件時，App 不會顯示這個選項。
+* 如果 Apple Intelligence 已關閉，座位面板會提示你在系統設定中開啟。模型可能需要先下載。
+* 連線對局時，模型在房主的裝置上執行，其他玩家不需要 Apple Intelligence。
+* 如果模型沒有回答或回答太慢，會由困難機器人代為出牌。
 
 ### 連線須知
 
@@ -100,6 +110,8 @@
 ## 工作原理
 
 規則、機器人和網路程式碼都原樣取自網頁版，位於 `core/vendor`。對局中的每位玩家都會重放同一份加密事件日誌，並且必須得到完全相同的牌桌狀態；如果用 Swift 重寫一遍，就可能出現偏差。App 在一個隱藏的網頁元件中執行這些程式碼，WebRTC 也由它提供。你看到的所有介面都是原生 SwiftUI。
+
+輪到 AI 代理時，引擎會先挑出合理的選擇，再以編號列表的形式向模型說明（`core/src/agentPrompt.ts`）。`AgentModel.swift` 把問題交給 Apple 的 [Foundation Models](https://developer.apple.com/documentation/foundationmodels) 框架，模型只能用其中一個編號作答。編譯這部分需要 Xcode 26 以上版本，用 Xcode 16 編譯時會自動略去。
 
 Swift 傳送命令（`core/src/bridge.ts`、`EngineMessages.swift`），並收到牌桌快照（`core/src/snapshot.ts`、`Snapshot.swift`）。修改其中一側時，另一側也要同步修改。協定細節和已知限制見網頁版的 [PROTOCOL.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/PROTOCOL.md)（英文）。
 

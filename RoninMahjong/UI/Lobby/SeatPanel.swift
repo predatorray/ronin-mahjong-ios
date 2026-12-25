@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Who sits here? A friend who still has to come, or a bot. For the host.
+/// Who sits here? A friend who still has to come, a bot or an AI agent. For the host.
 struct SeatPanel: View {
     @Bindable var model: AppModel
     var index: Int
@@ -55,14 +55,39 @@ struct SeatPanel: View {
                             model.panel = nil
                         }
                     }
+                    agent
                 }
             }
             .padding(m(16))
+        }
+        .task {
+            // the player may turn on Apple Intelligence and come back to this panel
+            while !Task.isCancelled {
+                model.agents.refresh()
+                try? await Task.sleep(for: .seconds(2))
+            }
         }
         .onAppear {
             level = player?.botLevel ?? model.settings.botLevel
             let used = Set((model.snapshot?.lobby?.seats ?? []).compactMap { $0?.avatar })
             avatar = player?.avatar ?? Character.all.first { !used.contains($0.id) }?.id
+        }
+    }
+
+    /// Left out where the device cannot run Apple's language model.
+    @ViewBuilder
+    private var agent: some View {
+        switch model.agents.status {
+        case .unsupported: EmptyView()
+        case .turnedOff: FormRow(title: t("lobby.ai"), help: t("lobby.aiTurnedOff")) { EmptyView() }
+        case .preparing: FormRow(title: t("lobby.ai"), help: t("lobby.aiPreparing")) { ProgressView().tint(.rose) }
+        case .ready:
+            FormRow(title: "Apple Intelligence", help: t("lobby.aiHelp")) {
+                CandyButton(title: t("lobby.ai"), symbol: "sparkles", candy: .grape, size: 14) {
+                    model.engine.send(.setAgent(index: index, avatar: avatar))
+                    model.panel = nil
+                }
+            }
         }
     }
 

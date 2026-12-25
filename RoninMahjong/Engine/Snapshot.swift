@@ -48,7 +48,8 @@ struct RuleConfig: Codable, Equatable {
 }
 
 struct PlayerState: Codable, Equatable {
-    /// `ai` is a language model run by somebody who hosts from the web version.
+    /// `ai` is a language model that the host runs: Apple's (AgentModel), or any other when the host
+    /// uses the web version.
     enum Kind: String, Codable { case human, bot, ai }
 
     var name: String
