@@ -74,12 +74,9 @@ final class AppModel {
         }
     }
 
-    /// Where the engine keeps a game that the player left.
-    private static var savedGame: URL? {
-        try? FileManager.default
-            .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appending(path: "game.json")
-    }
+    /// Where the engine keeps a game that the player left. On a Mac, all apps share the directory around ours.
+    private static let savedGame = URL.applicationSupportDirectory
+        .appending(path: "\(Bundle.main.bundleIdentifier ?? "RoninMahjong")/game.json")
 
     /// Get ready for the home page: its art, and the engine, which knows whether there is a game to
     /// continue. The home page also works before the engine does, so do not wait for that forever.
