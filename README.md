@@ -147,8 +147,8 @@ as the host, also in **Play vs bots**, and choose **AI agent**.
 * The host's phone runs the bots, so it has to stay in the app. If the host switches to another app
   for more than a few seconds, the game waits and goes on when they come back. Guests can leave and
   return in the same way.
-* When a player does not come back, the host can let a bot take over by tapping their name plate. The
-  current hand is aborted then, because it cannot go on without that player's keys.
+* When a player does not come back, the host can tap **Offline** under their portrait and let a bot
+  take over. The current hand is aborted then, because it cannot go on without that player's keys.
 * An online game cannot be continued once the app was closed. A game against bots can.
 
 ## How it works
