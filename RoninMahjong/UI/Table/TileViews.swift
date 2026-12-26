@@ -89,7 +89,7 @@ struct HandRow: View {
     }
 
     private func face(_ id: Int) -> some View {
-        TileFace(id: id, width: tile, gold: goldKinds.contains(id >> 2) || Tile.isRed(id), style: style)
+        TileFace(id: id, width: tile, gold: goldKinds.contains(id >> 2), style: style)
             .shadow(color: .black.opacity(0.2), radius: tile * 0.04, y: tile * 0.03)
     }
 }
@@ -132,7 +132,7 @@ struct MeldRow: View {
             if t.faceDown {
                 TileBack(width: tile)
             } else {
-                TileFace(id: t.t, width: tile, gold: goldKinds.contains(t.t >> 2) || Tile.isRed(t.t), style: style, label: label)
+                TileFace(id: t.t, width: tile, gold: goldKinds.contains(t.t >> 2), style: style, label: label)
             }
         }
         .shadow(color: .black.opacity(0.2), radius: tile * 0.04, y: tile * 0.03)
