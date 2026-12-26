@@ -79,7 +79,7 @@ struct ActionBar: View {
     }
 
     private func face(_ id: Int) -> some View {
-        TileFace(id: id, width: m(27), gold: goldKinds.contains(id >> 2) || Tile.isRed(id), style: style)
+        TileFace(id: id, width: m(27), gold: goldKinds.contains(id >> 2), style: style)
     }
 }
 

@@ -54,7 +54,7 @@ struct OwnHand: View {
         let can = allowed.contains(index)
         let up = dragged == index ? min(0, lift) : lifted == index ? -layout.tile * 0.3 : 0
         return StandingTile(
-            id: id, width: layout.tile * 0.985, gold: goldKinds.contains(id >> 2) || Tile.isRed(id),
+            id: id, width: layout.tile * 0.985, gold: goldKinds.contains(id >> 2),
             style: settings.tileStyle, label: settings.tileLabels)
             .brightness(riichi && !can ? -0.32 : 0)
             .offset(y: up)

@@ -152,7 +152,7 @@ struct TableScene {
 
     init(_ table: TableState) {
         let gold = Set(table.doraKinds)
-        let shine = { (t: Int) in gold.contains(t >> 2) || Tile.isRed(t) }
+        let shine = { (t: Int) in gold.contains(t >> 2) }
         let last = TableScene.lastDiscard(table)
         for (p, seat) in table.seats.enumerated() {
             addPond(p, seat, last: last, shine: shine)
