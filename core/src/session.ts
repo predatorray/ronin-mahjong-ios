@@ -15,6 +15,7 @@ import type { Decider } from '../vendor/session/decider';
 import { HumanDecider } from '../vendor/session/human';
 import { AgentDecider } from './agent';
 import type { BuiltinModel } from './builtinModel';
+import { CallWatcher } from './calls';
 import { openLocalBus } from './localBus';
 import { PacedBot } from './pacedBot';
 
@@ -66,6 +67,7 @@ export class GameSession {
   readonly room: string | null;
   readonly isHost: boolean;
   readonly humans = new Map<Seat, HumanDecider>();
+  private readonly watchers = new Map<Seat, CallWatcher>();
   calls: Call[] = [];
   /** The ron on show and the ones that wait for their turn: several players can win on one discard. */
   private rons: Call[] = [];
@@ -105,7 +107,11 @@ export class GameSession {
       secretStore: new SessionSecretStore(),
       autoReadyMs: settings.botDelayMs,
       stallMs: opts.mode === 'online' ? 6000 : 0,
-      deciderFor: (seat, info) => this.makeDecider(seat, info),
+      deciderFor: (seat, info) => {
+        const w = new CallWatcher(this.makeDecider(seat, info));
+        this.watchers.set(seat, w);
+        return w;
+      },
       onApplied: (ev) => this.onApplied(ev),
       onError: (e) => this.reportError(e),
       shuffleOverride: rig
@@ -114,6 +120,7 @@ export class GameSession {
     });
     this.client.subscribe(() => {
       this.hostAutomation();
+      for (const w of this.watchers.values()) w.update();
       this.changed();
     });
     if (this.bus instanceof MeshBus) this.followMesh(this.bus, opts.peers ?? [], this.isHost && !opts.resume);

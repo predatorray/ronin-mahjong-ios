@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BotDecider } from '../vendor/bots/bot';
 import { DEFAULT_RULES } from '../vendor/engine/rules';
 import { kindOf } from '../vendor/engine/tiles';
+import type { CallOptions } from '../vendor/game/actions';
 import { buildDeck } from '../vendor/test-support/rig';
 import { Bridge, Command, Message } from '../src/bridge';
 import { MIN_THINK_MS } from '../src/pacedBot';
@@ -253,6 +255,29 @@ describe('a local game through the bridge', () => {
     const r = app.table.result!;
     if (winners === 2) expect(r.wins.map((w) => w.seat)).toEqual([1, 2]);
     else expect(r.draw).toBe('sanchahou');
+  });
+
+  it('takes back the offer of a chi when another player calls pon', async () => {
+    // the last player draws the 5m and discards it: the player could chi it, and another bot has a pair
+    const wall = buildDeck({ hands: ['46m19p2589s12347z', '147m258p369s1234z', '55m147p147s56677z', '19m28p369s123456z'], live: '9m9m9p5m' });
+    const five = (o: CallOptions) => kindOf(o.tile) === 4;
+    const pon = vi.spyOn(BotDecider.prototype, 'chooseCall').mockImplementation((_, o) => (five(o) && o.pon.length ? { type: 'pon', indices: o.pon[0] } : { type: 'pass' }));
+    const turn = vi.spyOn(BotDecider.prototype, 'chooseTurn').mockImplementation((_, o) => ({ type: 'discard', index: o.drawn ?? o.discards[0] }));
+    try {
+      const app = new App();
+      await app.startLocal({ 1: wall });
+      // the bot takes a second, so that the offer is on the screen
+      app.send({ cmd: 'configure', settings: { ...settings, botDelayMs: 1 } });
+      await app.playUntil(() => app.table.prompt?.kind === 'call' && kindOf(app.table.prompt.tile!) === 4);
+      expect(app.table.prompt!.options.map((o) => o.action)).toEqual(['chi']);
+      await app.until(() => app.table.prompt === null);
+      // nobody answered the prompt, and the game went on
+      await app.until(() => app.table.seats[2].melds.length === 1);
+      expect(app.table.seats[0].melds).toEqual([]);
+    } finally {
+      pon.mockRestore();
+      turn.mockRestore();
+    }
   });
 
   it('gives bots time to think, also when the speed changes during a game', async () => {
