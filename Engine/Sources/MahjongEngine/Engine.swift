@@ -52,15 +52,15 @@ public final class Engine: Sendable {
 
     /// - Parameters:
     ///   - storage: the file for a game that was left; nil keeps nothing.
-    ///   - finder: finds the others in a room.
+    ///   - network: finds the others in a room.
     ///   - model: plays for the AI agents.
-    public init(storage: URL?, finder: any RoomFinder, model: any LanguageModel) {
+    public init(storage: URL?, network: any RoomNetwork, model: any LanguageModel) {
         let (updates, publish) = AsyncStream<EngineUpdate>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let (commands, send) = AsyncStream<EngineCommand>.makeStream()
         self.updates = updates
         self.commands = send
         Task { @EngineActor in
-            let core = EngineCore(store: GameStore(file: storage), finder: finder, model: model) { publish.yield($0) }
+            let core = EngineCore(store: GameStore(file: storage), network: network, model: model) { publish.yield($0) }
             for await command in commands { core.handle(command) }
         }
     }
@@ -84,17 +84,17 @@ final class EngineCore {
     private var saving: Task<Void, Never>?
 
     private let store: GameStore
-    private let finder: any RoomFinder
+    private let network: any RoomNetwork
     private let model: ModelQueue
     private let patience: Duration
     private let publish: (EngineUpdate) -> Void
 
     init(
-        store: GameStore, finder: any RoomFinder, model: any LanguageModel,
+        store: GameStore, network: any RoomNetwork, model: any LanguageModel,
         patience: Duration = .seconds(10), publish: @escaping (EngineUpdate) -> Void
     ) {
         self.store = store
-        self.finder = finder
+        self.network = network
         self.model = ModelQueue(model: model)
         self.patience = patience
         self.publish = publish
@@ -108,8 +108,8 @@ final class EngineCore {
             session?.settings = settings
             paused?.settings = settings
         case .local: open { Session(settings: $0, model: model) }
-        case .host: openRoom(RoomCode.random(), isHost: true)
-        case .join(let room): openRoom(room, isHost: false)
+        case .host: openRoom(nil)
+        case .join(let room): openRoom(room)
         case .resume: resume()
         case .discardSaved:
             guard session == nil else { return }
@@ -147,11 +147,8 @@ final class EngineCore {
         follow(make(settings))
     }
 
-    private func openRoom(_ code: String, isHost: Bool) {
-        open {
-            Session(
-                settings: $0, model: model, code: code, isHost: isHost, finder: finder, patience: patience)
-        }
+    private func openRoom(_ code: String?) {
+        open { Session(settings: $0, model: model, room: code, network: network, patience: patience) }
     }
 
     private func follow(_ session: Session) {

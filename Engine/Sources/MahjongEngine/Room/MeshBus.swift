@@ -7,32 +7,31 @@ import Foundation
 /// it: the room connects again, and the mesh sends once more what did not arrive. It is only told when
 /// a bot takes over from the player.
 final class GameLink: Transport, @unchecked Sendable {
+    /// The number of the game, which goes with every message.
+    let game: UInt8
     let events: AsyncStream<TransportEvent>
     /// Less than what the room's transport can take, because the room adds something.
     let maximumMessageSize = 16 * 1024
 
-    private struct Route {
-        var transport: any Transport
-        var name: String
-    }
-
     private let continuation: AsyncStream<TransportEvent>.Continuation
     private let lock = NSLock()
-    private var routes: [String: Route] = [:]
+    /// How to reach the members who are here.
+    private var routes: [String: any Transport] = [:]
     private var removed: Set<String> = []
 
-    init() {
+    init(game: UInt8) {
+        self.game = game
         (events, continuation) = AsyncStream.makeStream()
     }
 
-    func connect(_ member: String, to name: String, over transport: any Transport) {
-        let isNew = lock.withLock {
+    func connect(_ member: String, over transport: any Transport) {
+        let isWelcome = lock.withLock {
             guard !removed.contains(member) else { return false }
-            routes[member] = Route(transport: transport, name: name)
+            routes[member] = transport
             return true
         }
         // the mesh ignores it if it already knows
-        if isNew { continuation.yield(.connected(member)) }
+        if isWelcome { continuation.yield(.connected(member)) }
     }
 
     func pause(_ member: String) {
@@ -53,8 +52,7 @@ final class GameLink: Transport, @unchecked Sendable {
     }
 
     func send(_ data: Data, to member: String) throws {
-        guard let route = lock.withLock({ routes[member] }) else { return }
-        try route.transport.send(Room.gameMessage(data), to: route.name)
+        try lock.withLock({ routes[member] })?.send(Room.gameMessage(data, game: game), to: member)
     }
 
     func close() {
@@ -62,24 +60,25 @@ final class GameLink: Transport, @unchecked Sendable {
     }
 }
 
-/// Takes the messages of an online game to its devices, which agree on their order.
+/// Takes the events of an online game to its devices, which agree on their order.
 @EngineActor
 final class MeshBus: GameBus {
     var receive: (GameEvent, String) -> Void = { _, _ in }
     /// Called when all players have been connected.
     var ready: () -> Void = {}
+    /// Called when another device has got other events than this one. Somebody's app is not the real one.
+    var disagreed: () -> Void = {}
 
     private let mesh: Mesh<GameEvent>
-    private let me: String
-    private var members: [PeerID: String] = [:]
     private var task: Task<Void, Never>?
 
-    init(link: GameLink, me: String, playerCount: Int) {
-        self.me = me
-        mesh = Mesh(transport: link, peerCount: playerCount, configuration: MeshConfiguration(quorum: .remainingPeers))
+    init(link: GameLink, identity: MeshIdentity, members: Set<String>) {
+        mesh = Mesh(
+            transport: link, identity: identity, peers: Set(members.map(PeerID.init(rawValue:))),
+            configuration: MeshConfiguration(quorum: .remainingPeers))
         task = Task { [weak self, mesh] in
             await mesh.start()
-            for await event in mesh.events { await self?.handle(event) }
+            for await event in mesh.events { self?.handle(event) }
         }
     }
 
@@ -92,13 +91,11 @@ final class MeshBus: GameBus {
         Task { [mesh] in await mesh.close() }
     }
 
-    private func handle(_ event: MeshEvent<GameEvent>) async {
+    private func handle(_ event: MeshEvent<GameEvent>) {
         switch event {
-        case .ready(let peers):
-            for peer in peers { members[peer] = peer == mesh.localPeer ? me : await mesh.transportName(of: peer) }
-            ready()
-        case .message(let message):
-            if let member = members[message.sender] { receive(message.content, member) }
+        case .ready: ready()
+        case .message(let message): receive(message.content, message.sender.rawValue)
+        case .disagreement: disagreed()
         default: break
         }
     }

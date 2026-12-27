@@ -1,3 +1,11 @@
+import DandelionMesh
+import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#else
+import Crypto
+#endif
+
 /// The code that players enter to get into the same room.
 public enum RoomCode {
     public static let length = 6
@@ -5,11 +13,14 @@ public enum RoomCode {
     /// Without letters and digits that look alike.
     private static let characters = Array("abcdefghjkmnpqrstuvwxyz23456789")
 
-    static func random() -> String { String((0..<length).map { _ in characters.randomElement()! }) }
-
-    /// The same number for the same code on every device: its FNV-1a hash, in 31 bits.
-    static func group(_ code: String) -> Int {
-        let hash = code.utf8.reduce(0x811c_9dc5 as UInt32) { ($0 ^ UInt32($1)) &* 0x0100_0193 }
-        return Int(hash & 0x7fff_ffff)
+    /// The code of the room that a device hosts. It is made of the device's ID, which nobody can copy.
+    /// So whoever knows the code also knows whom to believe about the room.
+    static func room(of host: PeerID) -> String {
+        var number = SHA256.hash(data: Data("ronin room \(host.rawValue)".utf8)).prefix(8).reduce(0 as UInt64) { $0 << 8 | UInt64($1) }
+        return String((0..<length).map { _ in
+            let (rest, digit) = number.quotientAndRemainder(dividingBy: UInt64(characters.count))
+            number = rest
+            return characters[Int(digit)]
+        })
     }
 }

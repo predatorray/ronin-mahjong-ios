@@ -10,7 +10,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/predatorray/swift-dandelion-mesh",
-            revision: "b7c85ae0e123a5ba9db087b26fdc8bcd3ca8ba12"),
+            revision: "ecb6b4b33fafaf69c4fcee1024650d8956e2d2c8"),
         .package(url: "https://github.com/attaswift/BigInt.git", from: "6.0.0"),
         // CryptoKit for the tests on Linux
         .package(url: "https://github.com/apple/swift-crypto", "3.0.0"..<"5.0.0"),

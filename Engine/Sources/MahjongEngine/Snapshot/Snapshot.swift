@@ -27,15 +27,22 @@ public enum GameMode: String, Codable, Sendable { case local, online }
 
 /// Why this device is not in the room.
 public enum RoomProblem: Equatable, Sendable {
-    /// Nobody has come together under this code so far. The search goes on.
+    /// The host of this room is not nearby. The search goes on.
     case notFound
+    /// All seats are taken. The player gets one as soon as it is free.
+    case full
     /// The game has started without this player.
     case alreadyStarted
     /// The host has given the player's seat to somebody else, or to a bot.
     case removed
     /// The host has another version of the app.
     case otherVersion
-    /// The player is not signed in to Game Center, or something else that the system tells.
+    /// The host has not told everybody the same, or a device has got other events than the others.
+    /// Somebody's app is not the real one.
+    case tampered
+    /// The player has not allowed the app to use the local network.
+    case accessDenied
+    /// Something else that the system tells.
     case unavailable(String)
 }
 

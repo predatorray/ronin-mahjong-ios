@@ -36,12 +36,11 @@ final class TestApp {
     }
 
     init(
-        name: String = "Tester", storage: URL? = nil, finder: any RoomFinder = NoRooms(), model: any LanguageModel = NoModel()
+        name: String = "Tester", storage: URL? = nil, network: any RoomNetwork = NoRooms(), model: any LanguageModel = NoModel()
     ) {
         settings.name = name
         core = EngineCore(
-            store: GameStore(file: storage), finder: finder, model: model,
-            patience: .milliseconds(500)
+            store: GameStore(file: storage), network: network, model: model, patience: .milliseconds(500)
         ) { [weak self] in self?.updates.append($0) }
         send(.configure(settings))
     }
@@ -78,14 +77,6 @@ final class TestApp {
             return false
         }
     }
-}
-
-struct NoRooms: RoomFinder {
-    struct Failure: LocalizedError {
-        var errorDescription: String? { "no network" }
-    }
-
-    func meet(in room: String) async throws -> any Meeting { throw Failure() }
 }
 
 struct NoModel: LanguageModel {

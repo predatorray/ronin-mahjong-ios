@@ -1,3 +1,4 @@
+import DandelionMesh
 import Foundation
 import Testing
 @testable import MahjongEngine
@@ -9,14 +10,14 @@ struct OnlineGameTests {
     private let slowWall = wall(HandTests.slow)
 
     private func host(_ name: String = "Host") async throws -> TestApp {
-        let app = TestApp(name: name, finder: network)
+        let app = TestApp(name: name, network: network)
         app.send(.host)
         try await until("the lobby") { app.snapshot?.screen == .lobby }
         return app
     }
 
     private func guest(_ name: String, in host: TestApp) -> TestApp {
-        let app = TestApp(name: name, finder: network)
+        let app = TestApp(name: name, network: network)
         app.send(.join(room: host.snapshot!.room!))
         return app
     }
@@ -92,16 +93,17 @@ struct OnlineGameTests {
         for app in [host, guest, other] { app.send(.leave) }
     }
 
-    @Test func aFullRoomLetsNobodyIn() async throws {
+    @Test func whoeverComesToAFullRoomWaitsForASeat() async throws {
         let host = try await host()
         let guest = guest("Anna", in: host)
         try await until("the guest") { host.seatNames[1] == "Anna" }
         host.send(.fillBots(.easy))
         let late = self.guest("Late", in: host)
-        try await until("the hint") { late.snapshot?.problem == .notFound }
-        #expect(host.snapshot!.connected == 2)
+        try await until("the hint") { late.snapshot?.problem == .full }
+        #expect(late.snapshot!.screen == .connecting && host.snapshot!.lobby!.canStart)
         host.send(.openSeat(index: 2))
         try await until("the free seat") { late.seatNames.count == 4 && late.seatNames[2] == "Late" }
+        #expect(late.snapshot!.screen == .lobby && late.snapshot!.problem == nil)
         for app in [host, guest, late] { app.send(.leave) }
     }
 
@@ -119,10 +121,134 @@ struct OnlineGameTests {
     }
 
     @Test func aBrokenNetworkIsReported() async throws {
-        let app = TestApp(finder: NoRooms())
+        let app = TestApp(network: NoRooms())
         app.send(.join(room: "abcdef"))
         try await until("the problem") { app.snapshot?.problem == .unavailable("no network") }
         app.send(.leave)
+    }
+
+    @Test func othersSeeTheRoomUntilTheGameStarts() async throws {
+        let host = try await host()
+        let code = host.snapshot!.room!
+        #expect(network.notices == [code: RoomNotice(host: "Host", avatar: "yuki", freeSeats: 3)])
+        let guest = guest("Anna", in: host)
+        try await until("the guest") { host.seatNames[1] == "Anna" }
+        // only the host has something to say about the room
+        #expect(network.notices == [code: RoomNotice(host: "Host", avatar: "yuki", freeSeats: 2)])
+        #expect(network.isSearching(in: code))
+        host.send(.fillBots(.easy))
+        host.send(.start)
+        try await until("the table") { guest.table != nil }
+        #expect(network.notices.isEmpty)
+        // everybody is there, so nobody has to look for others
+        #expect(!network.isSearching(in: code))
+        guest.send(.suspend)
+        try await until("the search") { network.isSearching(in: code) }
+        for app in [host, guest] { app.send(.leave) }
+    }
+
+    @Test func theNoticeOfARoomFitsIntoBonjour() {
+        let notice = RoomNotice(host: String(repeating: "👩‍👩‍👧‍👦", count: 30), avatar: "yuki", freeSeats: 3)
+        let copy = RoomNotice(notice.attributes)!
+        #expect(copy.host.utf8.count <= 200 && copy.host.allSatisfy { $0 == "👩‍👩‍👧‍👦" } && !copy.host.isEmpty)
+        #expect(copy.avatar == "yuki" && copy.freeSeats == 3)
+        #expect(RoomNotice(["host": "Anna"]) == nil)
+    }
+
+    // MARK: Cheating
+
+    /// A device that the test controls.
+    @EngineActor
+    private final class Stranger {
+        let identity = MeshIdentity()
+        let transport: any RoomTransport
+        private(set) var others: Set<String> = []
+
+        init(_ network: TestNetwork, room: String? = nil) {
+            transport = network.enter(room ?? RoomCode.room(of: identity.id), as: identity)
+            Task {
+                for await event in transport.events {
+                    if case .connected(let name) = event { others.insert(name) }
+                }
+            }
+        }
+
+        var room: String { RoomCode.room(of: identity.id) }
+
+        func send(_ message: Room.Message, to name: String) throws { try transport.send(Room.data(message), to: name) }
+
+        func say(_ message: Room.Message) throws { for other in others { try send(message, to: other) } }
+
+        func state(_ players: [Player], rules: RuleConfig = TestApp.rules, number: UInt8 = 1) -> Room.Message {
+            .state(.init(start: GameStart(number: number, host: identity.id.rawValue, players: players, rules: rules)))
+        }
+    }
+
+    @Test func onlyTheHostDecidesAboutTheRoom() async throws {
+        let host = try await host()
+        let guest = guest("Anna", in: host)
+        try await until("the guest") { host.seatNames[1] == "Anna" }
+        let stranger = Stranger(network, room: host.snapshot!.room!)
+        try await until("the stranger") { stranger.others.count == 2 }
+        try stranger.say(.hello(version: Room.version, name: "Host", avatar: "yuki"))
+        try await until("the seat") { guest.seatNames == ["Host", "Anna", "Host", nil] }
+        try stranger.say(.state(Room.RoomState(removed: stranger.others)))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(guest.snapshot!.problem == nil && guest.seatNames[1] == "Anna")
+        for app in [host, guest] { app.send(.leave) }
+    }
+
+    @Test func aHostCannotTellEverybodySomethingElse() async throws {
+        let host = Stranger(network)
+        let guests = ["Anna", "Ben"].map { TestApp(name: $0, network: network) }
+        guests.forEach { $0.send(.join(room: host.room)) }
+        try await until("the guests") { host.others.count == 2 }
+        let ids = guests.map(\.session.me)
+        let players = ([host.identity.id.rawValue, host.identity.id.rawValue] + ids).map {
+            Player(controller: $0, name: "", avatar: "rin", kind: .human)
+        }
+        try host.send(host.state(players), to: ids[0])
+        try await until("the table") { guests[0].snapshot?.screen == .table }
+        var rules = TestApp.rules
+        rules.startingPoints = 30_000
+        try host.send(host.state(players, rules: rules), to: ids[1])
+        try await until("the message") { guests.allSatisfy { $0.snapshot?.problem == .tampered } }
+        guests.forEach { $0.send(.leave) }
+    }
+
+    /// Otherwise a host could tell them different things under different numbers.
+    @Test func onlyDevicesWithTheSameGamePlayTogether() async throws {
+        let host = Stranger(network)
+        let guests = ["Anna", "Ben"].map { TestApp(name: $0, network: network) }
+        guests.forEach { $0.send(.join(room: host.room)) }
+        try await until("the guests") { host.others.count == 2 }
+        // the host does not play itself, so the guests can do without it
+        let players = (guests + guests).map { Player(controller: $0.session.me, name: "", avatar: "rin", kind: .human) }
+        let isDealt = { @EngineActor in guests.map { $0.session.game?.state.hand?.isDealt == true } }
+        try host.send(host.state(players, number: 1), to: guests[0].session.me)
+        try host.send(host.state(players, number: 2), to: guests[1].session.me)
+        try await until("the tables") { guests.allSatisfy { $0.snapshot?.screen == .table } }
+        try await Task.sleep(for: .seconds(1))
+        #expect(isDealt() == [false, false])
+        try host.send(host.state(players, number: 2), to: guests[0].session.me)
+        try await until("the deal") { isDealt() == [true, true] }
+        #expect(guests.allSatisfy { $0.snapshot!.problem == nil })
+        guests.forEach { $0.send(.leave) }
+    }
+
+    @Test func whoDoesNotPlayCannotStopTheGame() async throws {
+        let host = try await host()
+        let guest = guest("Anna", in: host)
+        try await until("the guest") { host.seatNames[1] == "Anna" }
+        let stranger = Stranger(network, room: host.snapshot!.room!)
+        try await until("the stranger") { stranger.others.count == 2 }
+        try stranger.say(.started(GameStart(host: stranger.identity.id.rawValue, players: [], rules: TestApp.rules)))
+        host.send(.fillBots(.easy))
+        try await until("the bots") { host.snapshot!.lobby!.canStart }
+        host.send(.start)
+        for app in [host, guest] { try await until("the tiles") { app.table?.step == .turn || app.table?.step == .calls } }
+        #expect([host, guest].allSatisfy { $0.snapshot!.problem == nil })
+        for app in [host, guest] { app.send(.leave) }
     }
 
     // MARK: The game
@@ -209,7 +335,7 @@ struct OnlineGameTests {
         let code = apps[0].snapshot!.room!
         apps[1].send(.suspend)
         // the host is looking for Anna, and finds somebody else
-        let late = TestApp(name: "Late", finder: network)
+        let late = TestApp(name: "Late", network: network)
         late.send(.join(room: code))
         try await until("the message") { late.snapshot?.problem == .alreadyStarted }
         apps[1].send(.foreground)

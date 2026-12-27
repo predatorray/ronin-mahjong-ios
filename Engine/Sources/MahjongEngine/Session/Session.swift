@@ -73,18 +73,16 @@ final class Session {
         game!.resume()
     }
 
-    /// An online room, which this player hosts or visits.
-    init(
-        settings: EngineSettings, model: ModelQueue, code: String, isHost: Bool, finder: any RoomFinder,
-        patience: Duration
-    ) {
+    /// An online room.
+    /// - Parameter code: the room to visit; nil opens a new one, which this player hosts.
+    init(settings: EngineSettings, model: ModelQueue, room code: String?, network: any RoomNetwork, patience: Duration) {
         self.settings = settings
         self.model = model
-        let member = Room.Member(name: settings.name, avatar: settings.avatar, isHost: isHost)
-        me = member.id
         var state = Room.RoomState()
         state.lobby.rules = settings.rules
-        room = Room(code: code, me: member, state: isHost ? state : nil, finder: finder, patience: patience)
+        room = Room(
+            code: code, name: settings.name, avatar: settings.avatar, state: state, network: network, patience: patience)
+        me = room!.me.id
         room!.changed = { [weak self] in self?.roomChanged() }
         seatMembers()
         room!.open()
@@ -96,7 +94,7 @@ final class Session {
         room?.close()
     }
 
-    var isHost: Bool { room?.me.isHost ?? true }
+    var isHost: Bool { room?.isHost ?? true }
     var lobby: Lobby { room.map { $0.state?.lobby ?? Lobby() } ?? localLobby }
 
     /// The seat of the player at this device.
@@ -213,7 +211,7 @@ final class Session {
 
     /// Opens the table as soon as the host has started the game. The others join it one by one.
     private func openOnlineGame() {
-        guard let room, room.problem == nil, let start = room.state?.start, start != opened,
+        guard let room, room.problem == nil, let start = room.state?.start, start != opened, !hasDealt,
               let state = start.state, let bus = room.openGame() else { return }
         opened = start
         game?.close()
@@ -223,7 +221,11 @@ final class Session {
             self?.isGameConnected = true
             self?.game?.resume()
         }
+        bus.disagreed = { [weak self] in self?.room?.leave(.tampered) }
     }
+
+    /// Then it is too late for the host to start again.
+    private var hasDealt: Bool { game?.state.hand.map { $0.number > 1 || $0.isDealt } ?? false }
 
     /// Host: a bot plays for somebody who has left.
     func replaceWithBot(_ seat: Int) {
@@ -236,7 +238,10 @@ final class Session {
         room.update {
             $0.removed.insert(player.controller)
             // nothing has happened so far: start again without them
-            if !hasBegun { $0.start?.players[seat] = bot }
+            if !hasBegun {
+                $0.start?.players[seat] = bot
+                $0.start?.number &+= 1
+            }
         }
         if hasBegun { game.post(.replace(seat: seat, bot)) }
     }

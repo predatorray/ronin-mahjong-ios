@@ -21,6 +21,9 @@ struct Lobby: Codable, Equatable, Sendable {
 
 /// What a game starts with.
 struct GameStart: Codable, Equatable, Sendable {
+    /// Counts up if the host changes something before the game has begun. Goes with all messages of the
+    /// game, so only devices with the same number can play together.
+    var number: UInt8 = 1
     /// The peer that may replace players.
     var host: String
     /// Whoever sits in the four seats.

@@ -1,5 +1,5 @@
 {
-  "originHash" : "86522e2a37055e2438cdd3c91cd6ad7a38b528a71a0f323bcd546534c5d3824e",
+  "originHash" : "e759af4083539f5ecb201684c61669da6caaa2ab5c3717381df142b1a37df80f",
   "pins" : [
     {
       "identity" : "bigint",
@@ -33,7 +33,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/predatorray/swift-dandelion-mesh",
       "state" : {
-        "revision" : "b7c85ae0e123a5ba9db087b26fdc8bcd3ca8ba12"
+        "revision" : "ecb6b4b33fafaf69c4fcee1024650d8956e2d2c8"
       }
     }
   ],

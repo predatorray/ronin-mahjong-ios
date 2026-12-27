@@ -1,23 +1,19 @@
 import DandelionMesh
 import Foundation
 
-/// The other devices in an online room, and how to stay connected to them.
+/// The other devices in an online room.
 ///
-/// All of them look for each other by the code of the room. Connections break, for example when
-/// somebody takes a call, so everybody keeps looking for the ones who are missing: the host lets them
-/// in again, and the others look for the host.
-///
-/// The host decides about the room: who sits where, by which rules, and when the game starts. It tells
-/// the others with a ``RoomState``. What happens in the game does not go this way. The game uses a mesh,
-/// in which the host is a player like any other (MeshBus.swift).
+/// All of them are connected with each other. The host decides about the room: who sits where, by which
+/// rules, and when the game starts. It tells the others with a ``RoomState``. What happens in the game
+/// does not go this way. The game uses a mesh, in which the host is a player like any other
+/// (MeshBus.swift).
 @EngineActor
 final class Room {
-    struct Member: Codable, Equatable, Sendable {
-        /// Random for each visit of the room, but the same after a lost connection.
-        var id = UUID().uuidString
+    struct Member: Equatable, Sendable {
+        /// The ``PeerID`` of the device, which stays the same after a lost connection.
+        var id: String
         var name: String
         var avatar: String
-        var isHost: Bool
     }
 
     struct RoomState: Codable, Equatable, Sendable {
@@ -28,20 +24,24 @@ final class Room {
         var removed: Set<String> = []
     }
 
-    private enum Message: Codable {
-        case hello(version: Int, room: String, Member)
+    enum Message: Codable {
+        case hello(version: Int, name: String, avatar: String)
         /// From the host.
         case state(RoomState)
+        /// The game that the host has told the sender about. So a host cannot tell everybody something
+        /// else.
+        case started(GameStart)
     }
 
     /// What a message starts with, to tell the room from the game.
     private enum Channel: UInt8 { case room, game }
 
     /// Devices with different versions cannot play together.
-    private static let version = 1
+    static let version = 2
 
     let code: String
     let me: Member
+    let isHost: Bool
     private(set) var state: RoomState?
     /// The other members who are here.
     private(set) var members: [Member] = []
@@ -50,62 +50,86 @@ final class Room {
     }
     var changed: () -> Void = {}
 
-    private let finder: any RoomFinder
-    private var search: Task<Void, Never>?
-    private var admission: Task<Void, any Error>?
-    private var meeting: (any Meeting)?
-    /// The names that the transport uses for the connected devices, and who they are. They have to
-    /// introduce themselves first.
-    private var connected: Set<String> = []
-    private var introduced: [String: Member] = [:]
-    private var gameLink: GameLink?
-    /// Whose word counts. Others could pretend to be the host.
-    private var hostID: String?
-    /// Host: the members who lost their seat in the game, have come back and heard about it.
-    private var informed: Set<String> = []
-
-    /// How long to wait for the right people before searching again. Two guests can find each other
-    /// without the host.
-    private let patience: Duration
+    private let network: any RoomNetwork
+    private let identity: MeshIdentity
     /// How long a guest searches before the player hears that there may not be such a room.
-    private var hint: Duration { patience * 3 }
+    private let patience: Duration
+    private var transport: (any RoomTransport)?
+    private var tasks: [Task<Void, Never>] = []
+    private var gameLink: GameLink?
+    /// The game that the host has told the others about, by member.
+    private var claims: [String: GameStart] = [:]
 
-    init(code: String, me: Member, state: RoomState?, finder: any RoomFinder, patience: Duration) {
-        self.code = code
-        self.me = me
-        self.state = state
-        self.finder = finder
+    /// - Parameters:
+    ///   - code: the room to visit; nil opens a new one.
+    ///   - state: what a new room starts with.
+    init(
+        code: String?, name: String, avatar: String, state: RoomState, network: any RoomNetwork, patience: Duration
+    ) {
+        identity = MeshIdentity()
+        self.code = code ?? RoomCode.room(of: identity.id)
+        isHost = code == nil
+        me = Member(id: identity.id.rawValue, name: name, avatar: avatar)
+        self.state = isHost ? state : nil
+        self.network = network
         self.patience = patience
-        hostID = me.isHost ? me.id : nil
     }
 
     /// Connects, or connects again.
     func open() {
         close()
         problem = nil
-        search = Task { [weak self] in await self?.keepConnected() }
+        let transport = network.enter(code, as: identity)
+        self.transport = transport
+        tasks = [
+            Task { [weak self] in
+                for await event in transport.events {
+                    guard !Task.isCancelled else { return }
+                    self?.handle(event)
+                }
+            },
+            Task { [weak self, patience] in
+                try? await Task.sleep(for: patience)
+                guard !Task.isCancelled, let self else { return }
+                if state == nil, problem == nil { problem = .notFound }
+            },
+        ]
+        follow()
     }
 
     /// Hangs up, so that the others notice at once. The room can be opened again.
     func close() {
-        search?.cancel()
-        search = nil
-        leaveMeeting()
+        tasks.forEach { $0.cancel() }
+        tasks = []
+        transport?.close()
+        transport = nil
+        guard !members.isEmpty else { return }
+        for member in members { gameLink?.pause(member.id) }
+        members = []
+        changed()
+    }
+
+    /// Closes the room for a reason that the player has to know.
+    func leave(_ problem: RoomProblem) {
+        close()
+        if gameLink == nil { state = nil }
+        self.problem = problem
     }
 
     func isHere(_ member: String) -> Bool { member == me.id || members.contains { $0.id == member } }
 
     // MARK: The host
 
+    private func isHost(_ member: String) -> Bool { RoomCode.room(of: PeerID(rawValue: member)) == code }
+
     /// Tells the others about a change.
     func update(_ change: (inout RoomState) -> Void) {
-        guard me.isHost, var new = state else { return }
+        guard isHost, var new = state else { return }
         change(&new)
         guard new != state else { return }
         state = new
-        followState()
-        for name in introduced.keys { send(.state(new), to: name) }
-        admitOthers()
+        for member in members { send(.state(new), to: member.id) }
+        follow()
         changed()
     }
 
@@ -114,196 +138,122 @@ final class Room {
     /// Connects the players of the game, including those who are away right now.
     func openGame() -> MeshBus? {
         guard let start = state?.start else { return nil }
-        let link = GameLink()
+        let link = GameLink(game: start.number)
         gameLink = link
         connectGame()
-        return MeshBus(link: link, me: me.id, playerCount: start.members.count)
+        return MeshBus(link: link, identity: identity, members: start.members)
     }
 
     private func connectGame() {
-        guard let gameLink, let meeting, let start = state?.start else { return }
-        for (name, member) in introduced where start.members.contains(member.id) {
-            gameLink.connect(member.id, to: name, over: meeting.transport)
-        }
+        guard let gameLink, let transport, let start = state?.start else { return }
+        for member in members where start.members.contains(member.id) { gameLink.connect(member.id, over: transport) }
     }
 
-    private func followState() {
-        guard let state else { return }
+    // MARK: Changes
+
+    /// Does what follows from the state and from who is here.
+    private func follow() {
+        guard let transport else { return }
+        guard let state else { return transport.setSearching(true) }
         state.removed.forEach { gameLink?.remove($0) }
-        if state.removed.contains(me.id) {
-            leave(.removed)
-        } else if let start = state.start, !start.members.contains(me.id) {
-            leave(.alreadyStarted)
+        if state.removed.contains(me.id) { return leave(.removed) }
+        if let start = state.start {
+            guard start.members.contains(me.id) else { return leave(.alreadyStarted) }
+            transport.setSearching(!start.members.subtracting(state.removed).allSatisfy(isHere))
+        } else {
+            transport.setSearching(true)
+            let isFull = state.lobby.seat(of: me.id) == nil && state.lobby.freeSeat == nil
+            if isFull, !isHost { problem = .full } else if problem == .full { problem = nil }
+        }
+        if isHost {
+            transport.announce(state.start != nil ? nil : RoomNotice(
+                host: me.name, avatar: me.avatar, freeSeats: state.lobby.seats.count { $0 == nil }))
         }
     }
 
-    // MARK: Connecting
-
-    private func leave(_ problem: RoomProblem) {
-        close()
-        if gameLink == nil { state = nil }
-        self.problem = problem
-    }
-
-    private func keepConnected() async {
-        let hint = Task { [hint] in
-            try await Task.sleep(for: hint)
-            if state == nil, problem == nil { problem = .notFound }
+    private func handle(_ event: TransportEvent) {
+        switch event {
+        case .connected(let id):
+            if case .unavailable = problem { problem = nil }
+            send(.hello(version: Room.version, name: me.name, avatar: me.avatar), to: id)
+        case .disconnected(let id):
+            guard let i = members.firstIndex(where: { $0.id == id }) else { return }
+            members.remove(at: i)
+            gameLink?.pause(id)
+            follow()
+            changed()
+        case .received(let data, let id):
+            receive(data, from: id)
+        case .failed(let error):
+            // whoever is connected already does not have to find anybody
+            if isHost ? members.isEmpty : state == nil { problem = RoomProblem(error) }
         }
-        defer { hint.cancel() }
-        while !Task.isCancelled {
-            // a search that does not fail soon works
-            let recovery = Task { [patience] in
-                try await Task.sleep(for: patience / 5)
-                if case .unavailable = problem { problem = nil }
-            }
-            defer { recovery.cancel() }
-            do {
-                let meeting = try await finder.meet(in: code)
-                if Task.isCancelled { return meeting.transport.close() }
-                await stay(in: meeting)
-                if Task.isCancelled { return }
-                leaveMeeting()
-                // not all at the same time
-                try? await Task.sleep(for: patience * .random(in: 0.05...0.3))
-            } catch {
-                if Task.isCancelled { return }
-                recovery.cancel()
-                problem = .unavailable(error.localizedDescription)
-                try? await Task.sleep(for: patience * .random(in: 0.3...0.6))
-            }
-        }
-    }
-
-    /// Whether those are here that this device needs.
-    private var isUseful: Bool {
-        me.isHost ? !members.isEmpty : members.contains { $0.isHost && (hostID == nil || hostID == $0.id) }
-    }
-
-    private func stay(in meeting: any Meeting) async {
-        self.meeting = meeting
-        let watch = Task { [weak self, patience] in
-            let end = ContinuousClock.now + patience
-            while true {
-                try await Task.sleep(for: patience / 5)
-                guard let self else { return }
-                // they may not have been able to hear us at first
-                connected.subtracting(introduced.keys).forEach(introduce)
-                if ContinuousClock.now >= end, !isUseful { return meeting.transport.close() }
-            }
-        }
-        defer { watch.cancel() }
-        for await event in meeting.transport.events {
-            let wasUseful = isUseful
-            switch event {
-            case .connected(let name):
-                connected.insert(name)
-                introduce(to: name)
-            case .disconnected(let name):
-                connected.remove(name)
-                if let member = introduced.removeValue(forKey: name) { gameLink?.pause(member.id) }
-            case .received(let data, let name):
-                receive(data, from: name)
-            case .failed:
-                return
-            }
-            updateMembers()
-            if wasUseful, !isUseful { return }
-        }
-    }
-
-    private func leaveMeeting() {
-        stopAdmission()
-        meeting?.transport.close()
-        meeting = nil
-        for member in introduced.values { gameLink?.pause(member.id) }
-        connected = []
-        introduced = [:]
-        updateMembers()
-    }
-
-    private func updateMembers() {
-        let new = introduced.values.sorted { $0.id < $1.id }
-        admitOthers()
-        guard new != members else { return }
-        members = new
-        changed()
-    }
-
-    /// Host: lets others in while somebody is missing.
-    private func admitOthers() {
-        guard me.isHost, let meeting, let state else { return }
-        let expected = state.start.map { $0.members.subtracting(informed).count }
-            ?? state.lobby.seats.count { $0 == nil || $0?.kind == .human }
-        let missing = expected - 1 - connected.count
-        guard missing > 0 else { return stopAdmission() }
-        guard admission == nil else { return }
-        admission = Task { [weak self, patience] in
-            try? await meeting.admit(missing)
-            // time for them to connect, or for the network to recover
-            try await Task.sleep(for: patience / 5)
-            self?.admission = nil
-            self?.admitOthers()
-        }
-    }
-
-    private func stopAdmission() {
-        guard let admission else { return }
-        admission.cancel()
-        self.admission = nil
-        meeting?.stopAdmitting()
     }
 
     // MARK: Messages
 
-    private func introduce(to name: String) {
-        send(.hello(version: Room.version, room: code, me), to: name)
+    private func send(_ message: Message, to member: String) {
+        guard let transport, let data = try? Room.data(message) else { return }
+        try? transport.send(data, to: member)
     }
 
-    private func send(_ message: Message, to name: String) {
-        guard let transport = meeting?.transport, let data = try? JSONEncoder().encode(message) else { return }
-        try? transport.send(Data([Channel.room.rawValue]) + data, to: name)
+    nonisolated static func data(_ message: Message) throws -> Data {
+        Data([Channel.room.rawValue]) + (try JSONEncoder().encode(message))
     }
 
-    nonisolated static func gameMessage(_ data: Data) -> Data { Data([Channel.game.rawValue]) + data }
+    nonisolated static func gameMessage(_ data: Data, game: UInt8) -> Data { Data([Channel.game.rawValue, game]) + data }
 
-    private func receive(_ data: Data, from name: String) {
+    private func receive(_ data: Data, from id: String) {
         let content = data.dropFirst()
         switch data.first.flatMap(Channel.init) {
         case .game:
-            if let member = introduced[name] { gameLink?.receive(Data(content), from: member.id) }
+            guard let gameLink, content.first == gameLink.game else { return }
+            gameLink.receive(Data(content.dropFirst()), from: id)
         case .room:
             guard let message = try? JSONDecoder().decode(Message.self, from: content) else { return }
-            receive(message, from: name)
+            receive(message, from: id)
         case nil: return
         }
     }
 
-    private func receive(_ message: Message, from name: String) {
+    private func receive(_ message: Message, from id: String) {
         switch message {
-        case .hello(let version, let room, var member):
-            guard room == code, member.id != me.id else { return }
+        case .hello(let version, let name, let avatar):
             guard version == Room.version else {
-                if member.isHost { leave(.otherVersion) }
+                if isHost(id) { leave(.otherVersion) }
                 return
             }
-            if introduced[name] == nil { introduce(to: name) }
-            member.name = String(member.name.prefix(24))
-            // after a lost connection, the old one can still seem to be there
-            for (old, known) in introduced where known.id == member.id { introduced[old] = nil }
-            introduced[name] = member
-            if me.isHost, let state {
-                send(.state(state), to: name)
-                if state.start != nil, state.removed.contains(member.id) { informed.insert(member.id) }
-            }
+            guard !isHere(id) else { return }
+            members.append(Member(id: id, name: Player.limited(name), avatar: avatar))
+            members.sort { $0.id < $1.id }
+            if let start = state?.start { send(.started(start), to: id) }
+            if isHost, let state { send(.state(state), to: id) }
             connectGame()
-        case .state(let new):
-            guard let sender = introduced[name], sender.isHost, hostID == nil || hostID == sender.id, !me.isHost else { return }
-            hostID = sender.id
-            state = new
-            if problem == .notFound { problem = nil }
-            followState()
+            follow()
             changed()
+
+        case .state(let new):
+            guard isHost(id) else { return }
+            let isStarted = new.start != nil && new.start != state?.start
+            state = new
+            if isStarted, let start = new.start {
+                for member in members { send(.started(start), to: member.id) }
+                if !isConfirmed { return leave(.tampered) }
+            }
+            if problem == .notFound { problem = nil }
+            follow()
+            changed()
+
+        case .started(let start):
+            claims[id] = start
+            if !isConfirmed { leave(.tampered) }
         }
+    }
+
+    /// Whether the other players of the game have heard the same about it. Those with another number may
+    /// only be late. This device does not play with them.
+    private var isConfirmed: Bool {
+        guard let start = state?.start else { return true }
+        return start.members.compactMap { claims[$0] }.allSatisfy { $0.number != start.number || $0 == start }
     }
 }

@@ -18,6 +18,9 @@ struct Player: Codable, Equatable, Sendable {
     var avatar: String
     var kind: PlayerKind
     var botLevel: BotLevel?
+
+    /// A name can come from another device, and has to fit on the table.
+    static func limited(_ name: String) -> String { String(name.prefix(24)) }
 }
 
 /// What changes a game. All devices get the same events in the same order.

@@ -6,7 +6,7 @@ extension Session {
         let table = game.map { TableBuilder(session: self, game: $0).table }
         let players = lobby.seats.map { $0.map(playerState) }
         return Snapshot(
-            screen: table != nil ? .table : room != nil && room!.state == nil ? .connecting : .lobby,
+            screen: table != nil ? .table : isInLobby ? .lobby : .connecting,
             mode: room == nil ? .local : .online,
             room: room?.code,
             isHost: isHost,
@@ -18,6 +18,8 @@ extension Session {
             table: table,
             calls: calls.map { CallState(id: $0.id, seat: ($0.seat - (mySeat ?? 0) + 4) % 4, line: $0.line) })
     }
+
+    private var isInLobby: Bool { room == nil || room!.state != nil && room!.problem != .full }
 
     /// Whether those are connected whom this device needs: the host, or for the host anybody.
     private var isLinked: Bool {
