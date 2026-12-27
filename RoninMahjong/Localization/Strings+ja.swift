@@ -15,8 +15,8 @@ extension Strings {
         "home.playLocalText": "3人のボットとすぐに対局",
         "home.hostText": "友だちを招待",
         "home.joinRoom": "ルームに参加",
-        "home.joinRoomText": "コードか QR で参加",
-        "home.joinHelp": "ルームコードを入力するか、友だちから届いた招待を貼り付けてください。一緒にいるなら、友だちの画面の QR コードをスキャンできます。",
+        "home.joinRoomText": "近くのルームを探す",
+        "home.joinHelp": "ルームコードを入力するか、招待を貼り付けるか、ホストの画面の QR コードをスキャンすることもできます。",
         "home.about": "このゲームについて",
         // settings
         "settings.tabGameplay": "ゲーム",
@@ -66,7 +66,6 @@ extension Strings {
         "level.hard": "上級",
         // app
         "app.connecting": "ルーム {code} に接続中…",
-        "app.signingIn": "Game Center にサインイン中…",
         // table
         "table.round": "{wind}{n}局",
         "table.shuffling": "公平にシャッフル中… {n}/4",
@@ -122,6 +121,7 @@ extension Strings {
         "result.aka": "赤ドラ",
         "result.ura": "裏ドラ",
         "result.nagashi": "流し満貫: {names}",
+        "result.culprit": "{name} が牌に不正な操作をしたため、罰符を支払います",
         "result.tenpai": "テンパイ",
         "result.allNoten": "全員ノーテン",
         "result.doraIndicators": "ドラ表示牌",
@@ -218,6 +218,10 @@ extension Strings {
         "home.changeCharacter": "キャラクター",
         "home.select": "{name}にする",
         "home.defaultName": "プレイヤー",
+        "home.nearby": "近くのルーム",
+        "home.nearbyHelp": "まだルームがありません。全員が Wi-Fi をオンにしてください。同じネットワークがおすすめです。",
+        "home.freeSeats": "空席 {n}",
+        "home.roomFull": "満席",
         "home.scan": "QR コードをスキャン",
         "home.scanHelp": "友だちの画面の QR コードにカメラを向けてください",
         "home.scanWrong": "ルームの QR コードではありません",
@@ -254,7 +258,7 @@ extension Strings {
         "settings.haptics": "振動",
         "settings.soundHelp": "iPhone の消音モードに従います。",
         // about
-        "about.text": "公平な配牌の、ゲームサーバーを使わないリーチ麻雀です。オンラインのルームでは、メンタルポーカー暗号を使って全員で牌山をシャッフルするため、ホストを含め誰も牌を見たり仕組んだりできません。",
+        "about.text": "公平な配牌の、サーバーを使わないリーチ麻雀です。ルームの端末同士が直接つながります。メンタルポーカー暗号を使って全員で牌山をシャッフルするため、ホストを含め誰もほかの人の牌を見たり仕組んだりできません。",
         "about.credits": "牌の画像: FluffyStuff　音楽: Kistol、Tozan、t-man95、Tsorthan Grove、manuke（CC0）",
         "about.version": "バージョン {v}",
         // lobby
@@ -287,18 +291,16 @@ extension Strings {
         "result.next": "次の局へ",
         "result.nextWinner": "次の和了へ",
         "result.seeFinal": "最終結果へ",
-        // gameCenter
-        "gameCenter.title": "Game Center",
-        "gameCenter.signedOut": "オンラインのルームでは Game Center がプレイヤーをつなぎます。「設定」アプリの「Game Center」でサインインしてから、もう一度お試しください。",
-        "gameCenter.restricted": "この Game Center アカウントは、ほかのプレイヤーとの対戦が制限されています。「設定」アプリの「スクリーンタイム」で変更できます。",
-        "gameCenter.other": "Game Center を利用できないため、現在オンラインで遊べません: {reason}",
         // error
-        "error.notFound": "まだ誰も見つかりません。ルームコードとインターネット接続を確認してください。ホストがルームを開いている必要があります。",
-        "error.network": "Game Center に接続できません",
+        "error.notFound": "ルームが見つかりません。全員が近くにいて Wi-Fi をオンにし（同じネットワークがおすすめです）、ホストがルームを開いている必要があります。",
+        "error.network": "ほかの端末に接続できません",
         "error.roomTitle": "このルームには入れません",
         "error.alreadyStarted": "対局はすでに始まっています。ホストに新しいルームを開いてもらってください。",
         "error.removed": "ホストがあなたの席をほかの人かボットに譲りました。",
         "error.otherVersion": "ホストとアプリのバージョンが違います。両方の端末でアップデートすると一緒に遊べます。",
+        "error.full": "満席です。席が空きしだい座れます。",
+        "error.tampered": "端末によって対局の内容が異なります。改造されたアプリを使っている人がいるようです。",
+        "error.accessDenied": "「設定」アプリの「プライバシーとセキュリティ」で、このアプリにローカルネットワークの使用を許可してください。",
         // result
         "result.noten": "ノーテン",
         // table

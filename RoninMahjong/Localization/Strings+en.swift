@@ -15,8 +15,8 @@ extension Strings {
         "home.playLocalText": "Three bots, right away",
         "home.hostText": "Invite your friends",
         "home.joinRoom": "Join a room",
-        "home.joinRoomText": "Type or scan a code",
-        "home.joinHelp": "Type the room code or paste the invitation your friend sent you. If you are together, scan the QR code on their screen.",
+        "home.joinRoomText": "See who is nearby",
+        "home.joinHelp": "Or type the room code, paste an invitation or scan the QR code on the host’s screen.",
         "home.about": "About",
         // settings
         "settings.tabGameplay": "Gameplay",
@@ -66,7 +66,6 @@ extension Strings {
         "level.hard": "Hard",
         // app
         "app.connecting": "Connecting to room {code}…",
-        "app.signingIn": "Signing in to Game Center…",
         // table
         "table.round": "{wind} {n}",
         "table.shuffling": "Shuffling fairly… {n}/4",
@@ -122,6 +121,7 @@ extension Strings {
         "result.aka": "Red fives",
         "result.ura": "Ura dora",
         "result.nagashi": "Nagashi mangan: {names}",
+        "result.culprit": "{name} has tampered with the tiles and pays a penalty",
         "result.tenpai": "Tenpai",
         "result.allNoten": "Everyone is noten.",
         "result.doraIndicators": "Dora indicators",
@@ -218,6 +218,10 @@ extension Strings {
         "home.changeCharacter": "Character",
         "home.select": "Choose {name}",
         "home.defaultName": "Player",
+        "home.nearby": "Rooms nearby",
+        "home.nearbyHelp": "Nobody has opened a room yet. Everybody needs to have Wi-Fi turned on, best in the same network.",
+        "home.freeSeats": "{n} free",
+        "home.roomFull": "Full",
         "home.scan": "Scan QR code",
         "home.scanHelp": "Point the camera at the QR code on your friend's screen",
         "home.scanWrong": "This QR code does not lead to a room",
@@ -254,7 +258,7 @@ extension Strings {
         "settings.haptics": "Vibration",
         "settings.soundHelp": "Sounds follow the silent switch of your iPhone.",
         // about
-        "about.text": "Japanese riichi mahjong with a fair deal and no game server. In an online room the players shuffle the wall together with mental-poker cryptography, so nobody, not even the host, can see or stack the tiles.",
+        "about.text": "Japanese riichi mahjong with a fair deal and no server. The devices of a room connect directly to each other. The players shuffle the wall together with mental-poker cryptography, so nobody, not even the host, can see or stack the tiles of the others.",
         "about.credits": "Tile artwork by FluffyStuff. Music by Kistol, Tozan, t-man95, Tsorthan Grove and manuke. (CC0)",
         "about.version": "Version {v}",
         // lobby
@@ -287,18 +291,16 @@ extension Strings {
         "result.next": "Next hand",
         "result.nextWinner": "Next winner",
         "result.seeFinal": "Final result",
-        // gameCenter
-        "gameCenter.title": "Game Center",
-        "gameCenter.signedOut": "Game Center connects the players of an online room. Sign in under Game Center in the Settings app, then try again.",
-        "gameCenter.restricted": "This Game Center account may not play with others. That can be changed under Screen Time in the Settings app.",
-        "gameCenter.other": "Online games are not possible right now, because Game Center can't be used: {reason}",
         // error
-        "error.notFound": "Nobody is there yet. Check the room code and your internet connection. The host has to have the room open.",
-        "error.network": "Game Center can't be reached",
+        "error.notFound": "The room can’t be found. Everybody has to be close by with Wi-Fi turned on, best in the same network, and the host has to have the room open.",
+        "error.network": "Other devices can’t be reached",
         "error.roomTitle": "You are not in this room",
         "error.alreadyStarted": "The game has started without you. Ask the host to open a new room.",
         "error.removed": "The host has given your seat to somebody else or to a bot.",
         "error.otherVersion": "You and the host have different versions of the app. Update it on both devices to play together.",
+        "error.full": "All seats are taken. You get one as soon as it is free.",
+        "error.tampered": "The devices do not agree about this game. Somebody seems to use a modified app.",
+        "error.accessDenied": "Allow the app to use your local network in the Settings app, under Privacy & Security.",
         // result
         "result.noten": "Noten",
         // table

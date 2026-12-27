@@ -50,7 +50,6 @@ struct RootView: View {
         .environment(\.locale, Locale(identifier: model.language.rawValue))
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: model.panel)
         .animation(.easeInOut(duration: 0.3), value: model.snapshot?.screen)
-        .animation(.easeInOut(duration: 0.3), value: model.isSigningIn)
         .animation(.easeInOut(duration: 0.35), value: model.started)
     }
 
@@ -58,8 +57,6 @@ struct RootView: View {
     private var screen: some View {
         if !model.started {
             SplashView(model: model).transition(.opacity)
-        } else if model.isSigningIn {
-            ConnectingView(model: model, text: model.localizer("app.signingIn"), cancel: model.cancelSignIn).transition(.opacity)
         } else if let snapshot = model.snapshot {
             switch snapshot.screen {
             case .connecting:
@@ -89,16 +86,7 @@ struct RootView: View {
     @ViewBuilder
     private var problem: some View {
         let t = model.localizer
-        if let problem = model.signInProblem {
-            QuestionPanel(
-                title: t("gameCenter.title"), text: signInText(problem),
-                answers: [
-                    .init(title: t("common.back"), candy: .milk) { model.cancelSignIn() },
-                    .init(title: t("common.retry"), candy: .pink) { model.retrySignIn() },
-                ],
-                close: { model.cancelSignIn() })
-                .zIndex(2)
-        } else if let problem = model.snapshot?.problem, problem.isFinal, let key = roomText(problem) {
+        if let problem = model.snapshot?.problem, problem.isFinal, let key = roomText(problem) {
             QuestionPanel(
                 title: t("error.roomTitle"), text: t(key),
                 answers: [.init(title: t("final.home"), candy: .pink) { model.leave() }],
@@ -107,21 +95,13 @@ struct RootView: View {
         }
     }
 
-    private func signInText(_ problem: GameCenter.Problem) -> String {
-        let t = model.localizer
-        switch problem {
-        case .signedOut: return t("gameCenter.signedOut")
-        case .restricted: return t("gameCenter.restricted")
-        case .other(let reason): return t("gameCenter.other", ["reason": reason])
-        }
-    }
-
     private func roomText(_ problem: RoomProblem) -> String? {
         switch problem {
         case .alreadyStarted: return "error.alreadyStarted"
         case .removed: return "error.removed"
         case .otherVersion: return "error.otherVersion"
-        case .notFound, .unavailable: return nil
+        case .tampered: return "error.tampered"
+        case .notFound, .full, .accessDenied, .unavailable: return nil
         }
     }
 
@@ -130,8 +110,8 @@ struct RootView: View {
         var hint: String?
         switch snapshot.problem {
         case .notFound: hint = t("error.notFound")
-        case .unavailable(let reason): hint = t("error.network") + "\n" + reason
-        default: break
+        case .full: hint = t("error.full")
+        default: hint = snapshot.problem?.networkText(t).map { t("error.network") + "\n" + $0 }
         }
         return ConnectingView(
             model: model, text: t("app.connecting", ["code": (snapshot.room ?? "").uppercased()]), hint: hint, cancel: model.leave)
@@ -209,7 +189,7 @@ struct PanelSwitch: View {
     }
 }
 
-/// Waiting for Game Center, or for the first contact with a room.
+/// Waiting for the first contact with a room, or for a free seat.
 struct ConnectingView: View {
     @Bindable var model: AppModel
     var text: String

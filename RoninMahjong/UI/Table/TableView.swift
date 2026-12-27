@@ -216,13 +216,8 @@ struct TableView: View {
             ResultView(model: model, table: table, result: result, last: table.final != nil) { seenResult = table.hand }
         }
         if !snapshot.linked, table.final == nil, snapshot.problem?.isFinal != true {
-            ConnectionNotice(title: t("table.lost"), text: networkProblem ?? t("table.lostText"), retry: model.reconnect)
+            ConnectionNotice(title: t("table.lost"), text: snapshot.problem?.networkText(t) ?? t("table.lostText"), retry: model.reconnect)
         }
-    }
-
-    private var networkProblem: String? {
-        if case .unavailable(let reason) = snapshot.problem { return reason }
-        return nil
     }
 
     /// The result of the last hand stays until the player moves on to the standings.

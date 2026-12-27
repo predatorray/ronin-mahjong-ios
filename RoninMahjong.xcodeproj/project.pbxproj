@@ -13,7 +13,6 @@
 /* Begin PBXFileReference section */
 		5A0F0000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5A0F00000000000000000001 /* RoninMahjong.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RoninMahjong.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		5A0F00000000000000000012 /* RoninMahjong.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RoninMahjong.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -49,7 +48,6 @@
 			isa = PBXGroup;
 			children = (
 				5A0F0000000000000000000A /* Info.plist */,
-				5A0F00000000000000000012 /* RoninMahjong.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -194,7 +192,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/RoninMahjong.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
@@ -222,7 +219,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/RoninMahjong.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;

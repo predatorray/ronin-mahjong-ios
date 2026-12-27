@@ -35,10 +35,14 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ronin-mahjong._tcp</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Scans the QR code of a friend's room.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Players on the same Wi-Fi connect directly to each other.</string>
+	<string>Finds rooms nearby and connects you with the other players.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

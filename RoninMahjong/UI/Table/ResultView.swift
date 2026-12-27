@@ -125,6 +125,11 @@ struct ResultView: View {
 
     private var details: some View {
         VStack(spacing: m(10)) {
+            if let culprit = result.culprit {
+                Text(t("result.culprit", ["name": table.seats[culprit].player.name]))
+                    .font(.cute(m(14), .heavy))
+                    .foregroundStyle(Color.rose)
+            }
             if let win { WinDetails(win: win, result: result, table: table, style: style).id(page) }
             if result.draw != nil { draw }
         }

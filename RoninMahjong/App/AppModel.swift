@@ -37,11 +37,6 @@ final class AppModel {
     /// False while the splash screen is up.
     private(set) var started = false
     var panel: Panel?
-    /// Why the player cannot play online.
-    var signInProblem: GameCenter.Problem?
-
-    /// What the player wanted to do when that came up.
-    private var failedStart: Start?
 
     // play aids, reset with every hand
     var autoWin = false
@@ -56,9 +51,6 @@ final class AppModel {
     private let music = MusicPlayer()
     let engine: Engine
     let agents = AgentModel()
-    private let gameCenter = GameCenter()
-    /// Signs the player in to Game Center and then opens the room.
-    private var signIn: Task<Void, Never>?
     private var engineUp = false
     /// The room of an invitation that was opened before the app was ready to join it.
     private var invited: String?
@@ -67,7 +59,7 @@ final class AppModel {
 
     init(settings: AppSettings = .load()) {
         self.settings = settings
-        engine = Engine(storage: AppModel.savedGame, finder: GameKitRoomFinder(), model: AppleLanguageModel())
+        engine = Engine(storage: AppModel.savedGame, network: LocalRoomNetwork(), model: AppleLanguageModel())
         configure()
         Task { [weak self, updates = engine.updates] in
             for await update in updates { self?.received(update) }
@@ -97,7 +89,6 @@ final class AppModel {
     var character: Character { .find(settings.avatar) }
     var playerName: String { settings.name.isEmpty ? localizer("home.defaultName") : settings.name }
     var table: TableState? { snapshot?.table }
-    var isSigningIn: Bool { signIn != nil }
 
     // MARK: - Getting into a game and out of it
 
@@ -153,34 +144,11 @@ final class AppModel {
 
     func open(_ start: Start) {
         panel = nil
-        cancelSignIn()
         switch start {
         case .local: engine.send(.local)
-        case .host: openOnline(start, .host)
-        case .join(let room): openOnline(start, .join(room: room))
+        case .host: engine.send(.host)
+        case .join(let room): engine.send(.join(room: room))
         }
-    }
-
-    private func openOnline(_ start: Start, _ command: EngineCommand) {
-        guard !gameCenter.isReady else { return engine.send(command) }
-        signIn = Task {
-            let problem = await gameCenter.signIn()
-            guard !Task.isCancelled else { return }
-            signIn = nil
-            signInProblem = problem
-            if problem == nil { engine.send(command) } else { failedStart = start }
-        }
-    }
-
-    func cancelSignIn() {
-        signIn?.cancel()
-        signIn = nil
-        signInProblem = nil
-        failedStart = nil
-    }
-
-    func retrySignIn() {
-        if let failedStart { open(failedStart) }
     }
 
     func resume() {
@@ -318,8 +286,17 @@ extension RoomProblem {
     /// The player is out, and waiting does not help.
     var isFinal: Bool {
         switch self {
-        case .alreadyStarted, .removed, .otherVersion: return true
-        case .notFound, .unavailable: return false
+        case .alreadyStarted, .removed, .otherVersion, .tampered: return true
+        case .notFound, .full, .accessDenied, .unavailable: return false
+        }
+    }
+
+    /// Why the other devices cannot be reached, if it has to do with the network.
+    func networkText(_ t: Localizer) -> String? {
+        switch self {
+        case .accessDenied: return t("error.accessDenied")
+        case .unavailable(let reason): return reason
+        default: return nil
         }
     }
 }
