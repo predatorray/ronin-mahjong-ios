@@ -1,36 +1,29 @@
-/// What the devices of a game tell each other.
-enum GameMessage: Codable, Sendable {
-    case event(GameEvent)
-    /// Keys to the tiles in somebody's hand, for the device that plays the seat.
-    case keys(hand: Int, from: Int, to: Int, [KeyShare])
-}
-
-/// Takes the messages of a game to its devices. All of them receive the events in the same order.
+/// Takes the events of a game to its devices. All of them receive them in the same order. Nothing is
+/// secret about them: the tiles that a player holds need a key that the player keeps.
 @EngineActor
 protocol GameBus: AnyObject {
-    /// Called with every message, also those of this device, and the peer it comes from.
-    var receive: (GameMessage, String) -> Void { get set }
+    /// Called with every event, also those of this device, and the peer it comes from.
+    var receive: (GameEvent, String) -> Void { get set }
 
-    /// - Parameter peer: the only one who can read the message; nil for everybody.
-    func send(_ message: GameMessage, to peer: String?)
+    func send(_ event: GameEvent)
     func close()
 }
 
 /// For a game in which this device plays for everybody.
 @EngineActor
 final class LocalBus: GameBus {
-    var receive: (GameMessage, String) -> Void = { _, _ in }
+    var receive: (GameEvent, String) -> Void = { _, _ in }
     private let peer: String
-    private var waiting: [GameMessage] = []
+    private var waiting: [GameEvent] = []
     private var isDelivering = false
 
     init(peer: String) {
         self.peer = peer
     }
 
-    /// What is sent while a message is being received waits for its turn.
-    func send(_ message: GameMessage, to _: String?) {
-        waiting.append(message)
+    /// What is sent while an event is being received waits for its turn.
+    func send(_ event: GameEvent) {
+        waiting.append(event)
         guard !isDelivering else { return }
         isDelivering = true
         while !waiting.isEmpty { receive(waiting.removeFirst(), peer) }

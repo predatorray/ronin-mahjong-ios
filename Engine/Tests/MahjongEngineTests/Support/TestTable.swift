@@ -1,43 +1,44 @@
-import MentalPokerToolkit
 @testable import MahjongEngine
 
-/// A hand in which the test plays all four seats. Everything is encrypted as in a real game, only with
-/// very small primes.
+/// A hand in which the test plays all four seats. Everything is encrypted as in a real game.
 struct TestTable {
     var game: GameState
-    private(set) var keys: [SeatKeys] = []
+    let keys = (0..<4).map { _ in SeatKeys() }
     let wall: [TileID]
 
     var hand: HandState { game.hand! }
     var outcome: HandOutcome { hand.outcome! }
 
+    /// - Parameter cheat: changes what a seat does while dealing.
     init(
         _ wall: [TileID], rules: RuleConfig = RuleConfig(), prepare: (inout GameState) -> Void = { _ in },
-        deck: ([Packed]) -> [Packed] = { $0 }
+        cheat: (Int, HandEvent) -> HandEvent = { $1 }
     ) throws {
         self.wall = wall
         game = GameState(host: "host")
         let players = (0..<4).map { Player(controller: "p\($0)", name: "Player \($0)", avatar: "rin", kind: .human) }
-        try game.apply(.start(players, rules, primeBits: 16), from: "host")
+        try game.apply(.start(players, rules), from: "host")
         prepare(&game)
-        let key = PublicKey.generate(bits: 16)
-        keys = try (0..<4).map { _ in try .generate(for: key) }
-        try send(0, .primes(key))
         for seat in 0..<4 {
-            let shuffled = keys[seat].shuffle(hand.deck, order: seat == 0 ? wall : Array(wall.indices))
-            try send(seat, .shuffled(seat == 3 ? deck(shuffled) : shuffled))
+            let order = seat == 0 ? wall : Array(wall.indices)
+            try send(seat, cheat(seat, .shuffled(keys[seat].shuffle(hand.deck, order: order))))
         }
-        for seat in 0..<4 { try send(seat, .locked(keys[seat].lock(hand.deck), fingerprints: keys[seat].fingerprints)) }
-        try reveal()
+        for seat in 0..<4 {
+            try send(seat, cheat(seat, .locked(keys[seat].lock(hand.deck), fingerprints: keys[seat].fingerprints)))
+        }
     }
 
+    /// Everybody gives the keys that are needed next.
     mutating func send(_ seat: Int, _ event: HandEvent, from sender: String? = nil) throws {
         try game.apply(.hand(hand.number, seat: seat, event), from: sender ?? "p\(seat)")
+        for seat in 0..<4 {
+            let owed = hand.owedKeys(of: seat)
+            guard !owed.isEmpty else { continue }
+            try game.apply(.hand(hand.number, seat: seat, .keys(owed.map(keys[seat].share))), from: "p\(seat)")
+        }
     }
 
-    func revealed(_ positions: [Int]) -> [RevealedTile] {
-        positions.map { position in RevealedTile(position: position, keys: keys.map { $0.key(at: position) }) }
-    }
+    func shares(_ positions: [Int], of seat: Int) -> [KeyShare] { positions.map(keys[seat].share) }
 
     func held(_ seat: Int) -> [HeldTile] {
         hand.seats[seat].tiles.map { HeldTile(position: $0, tile: wall[$0]) }
@@ -54,22 +55,13 @@ struct TestTable {
         }
     }
 
-    /// Everybody gives their keys to the new dora indicators.
-    private mutating func reveal() throws {
-        let positions = hand.revealing.keys.sorted()
-        guard !positions.isEmpty else { return }
-        for seat in 0..<4 { try send(seat, .reveal(positions.map(keys[seat].share))) }
-    }
-
     mutating func discard(_ seat: Int, _ notation: String, riichi: Bool = false) throws {
-        try send(seat, .discard(revealed(positions(notation, of: seat))[0], riichi: riichi))
-        try reveal()
+        try send(seat, .discard(shares(positions(notation, of: seat), of: seat)[0], riichi: riichi))
     }
 
     /// Whoever has not answered yet passes.
     mutating func pass() throws {
         while let seat = hand.window?.answers.firstIndex(of: nil) { try send(seat, .answer(.pass, hand: nil)) }
-        try reveal()
     }
 
     /// Discards a tile that nobody calls.
@@ -86,24 +78,24 @@ struct TestTable {
     mutating func call(_ seat: Int, _ answer: CallAnswer, _ notation: String) throws {
         try send(seat, .answer(answer, hand: nil))
         try pass()
-        try send(seat, .meld(revealed(positions(notation, of: seat))))
+        try send(seat, .meld(shares(positions(notation, of: seat), of: seat)))
     }
 
     mutating func ron(_ seat: Int) throws {
-        try send(seat, .answer(.ron, hand: revealed(hand.seats[seat].tiles)))
+        try send(seat, .answer(.ron, hand: shares(hand.seats[seat].tiles, of: seat)))
     }
 
     mutating func tsumo(_ seat: Int) throws {
-        try send(seat, .tsumo(revealed(hand.seats[seat].tiles)))
+        try send(seat, .tsumo(shares(hand.seats[seat].tiles, of: seat)))
     }
 
     mutating func ankan(_ seat: Int, _ notation: String) throws {
-        try send(seat, .ankan(revealed(positions(notation, of: seat))))
+        try send(seat, .ankan(shares(positions(notation, of: seat), of: seat)))
     }
 
     /// Everybody publishes their keys, which ends the hand.
     mutating func audit() throws {
-        for seat in 0..<4 { try send(seat, .audit(keys[seat].allKeys)) }
+        for seat in 0..<4 { try send(seat, .audit(seed: keys[seat].seed)) }
     }
 
     mutating func ready() throws {

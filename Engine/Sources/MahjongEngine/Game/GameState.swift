@@ -1,5 +1,4 @@
 import Foundation
-import MentalPokerToolkit
 
 /// Everything about a game that all players know. It only changes by events (Reducer.swift), so it is
 /// the same on every device.
@@ -11,7 +10,6 @@ struct GameState: Codable, Sendable {
     var phase = Phase.waiting
     var players: [Player] = []
     var rules = RuleConfig()
-    var primeBits = 0
     var scores = [0, 0, 0, 0]
     /// 0 = east, 1 = south, 2 = west.
     var roundWind = 0
@@ -57,7 +55,7 @@ enum Wall {
 
 public enum HandStep: String, Codable, Sendable {
     // dealing
-    case primes, shuffle, lock
+    case shuffle, lock
     /// A player has to discard, declare a kan or win.
     case turn
     /// The others can call the tile.
@@ -66,7 +64,7 @@ public enum HandStep: String, Codable, Sendable {
     case meld
     /// The wall is used up: who is ready?
     case tenpai
-    /// Everybody publishes their keys.
+    /// Everybody publishes their keys, to prove that nobody has changed the deck.
     case audit
     case result
 }
@@ -76,24 +74,21 @@ struct HandState: Codable, Sendable {
     /// Counted from the start of the game.
     let number: Int
     let dealer: Int
-    var step = HandStep.primes { didSet { moment += 1 } }
+    var step = HandStep.shuffle { didSet { moment += 1 } }
     /// Counts the steps, to tell one turn or call from the next.
     private(set) var moment = 0
 
     // the deck, see TileCipher.swift
-    var publicKey: PublicKey?
-    var code: TileCode?
-    /// Encrypted: at first by the players who had their turn at shuffling, then with the four keys to
-    /// each tile.
-    var deck: [Packed] = []
-    /// Whose turn it is to shuffle, or to lock.
-    var dealingSeat = 0
+    /// The encrypted deck as each player has left it: first shuffled by the four, then locked.
+    var decks: [[Card]] = []
     /// Of the keys, by seat and position.
     var fingerprints: [[Data]] = [[], [], [], []]
+    /// The keys that were published so far, by position and seat.
+    var keys = [[TileKey?]](repeating: [nil, nil, nil, nil], count: Tile.count)
     /// The tiles that everybody knows, by position.
     var faces = [TileID?](repeating: nil, count: Tile.count)
-    /// The keys that were published so far to tiles that everybody will know, by position and seat.
-    var revealing: [Int: [TileKey?]] = [:]
+    /// The places of tiles that everybody will know as soon as all keys are there.
+    var revealing: Set<Int> = []
 
     // the table
     var seats = [Seat](repeating: Seat(), count: 4)
@@ -113,6 +108,8 @@ struct HandState: Codable, Sendable {
 
     // the end
     var ending: Ending?
+    /// Who has changed the deck, or has not proved the contrary.
+    var culprit: Int?
     var outcome: HandOutcome?
 
     init(number: Int, dealer: Int) {
@@ -121,7 +118,13 @@ struct HandState: Codable, Sendable {
         turn = dealer
     }
 
-    var isDealt: Bool { step != .primes && step != .shuffle && step != .lock }
+    var isDealt: Bool { step != .shuffle && step != .lock }
+    /// The tiles are on the table, and nothing is decided.
+    var isPlaying: Bool { isDealt && step != .audit && step != .result }
+    /// The encrypted deck.
+    var deck: [Card] { decks.last ?? Card.tiles }
+    /// Whose turn it is to shuffle, or to lock.
+    var dealingSeat: Int { decks.count % 4 }
     var kanCount: Int { seats.reduce(0) { $0 + $1.kanCount } }
     /// The tiles that can still be drawn.
     var tilesLeft: Int { Wall.deadWall - kanCount - nextDraw }
@@ -170,8 +173,8 @@ extension HandState {
         /// Who pays for the yakuman that their tile completed.
         var liable: Int?
         var isTenpai: Bool?
-        /// The keys to all tiles, after the hand.
-        var auditKeys: [TileKey]?
+        /// After the hand.
+        var keys: SeatKeys?
         var isReady = false
 
         var kanCount: Int { melds.count(where: \.isKan) }
@@ -219,7 +222,7 @@ public enum DrawReason: String, Codable, Sendable {
     case kyuushu, suufon, suucha, suukaikan, sanchahou
     /// A bot took over from somebody.
     case replaced
-    /// The keys show that somebody changed the deck.
+    /// Somebody has changed the deck.
     case tampered
 }
 
@@ -258,6 +261,8 @@ struct HandOutcome: Codable, Sendable {
     /// The seats that were ready in an exhaustive draw.
     var tenpai: [Int] = []
     var nagashi: [Int] = []
+    /// Who has cheated, and pays a penalty.
+    var culprit: Int?
     /// The change of the scores, without riichi sticks that were paid in the hand.
     var deltas = [0, 0, 0, 0]
     var scores = [0, 0, 0, 0]

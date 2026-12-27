@@ -26,8 +26,6 @@ struct GameStart: Codable, Equatable, Sendable {
     /// Whoever sits in the four seats.
     var players: [Player]
     var rules: RuleConfig
-    /// The size of the primes that hide the tiles.
-    var primeBits: Int
 
     /// The devices that play.
     var members: Set<String> { Set(players.map(\.controller)) }
@@ -35,7 +33,7 @@ struct GameStart: Codable, Equatable, Sendable {
     /// nil if it makes no sense. It can come from another device.
     var state: GameState? {
         var state = GameState(host: host)
-        try? state.apply(.start(players, rules, primeBits: primeBits), from: host)
+        try? state.apply(.start(players, rules), from: host)
         return state.phase == .playing ? state : nil
     }
 }

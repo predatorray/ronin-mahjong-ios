@@ -1,17 +1,16 @@
 import Foundation
-import MentalPokerToolkit
 
 // The steps of a hand that do not depend on the rest of the game.
 
 extension HandState {
     // MARK: The deck
 
-    mutating func setDeck(_ cards: [Packed]) throws {
-        guard let n = publicKey?.n, cards.count == Tile.count, cards.allSatisfy({ $0.value > 1 && $0.value < n }) else {
+    /// The next player has shuffled or locked the deck. What is in it shows at the end.
+    mutating func pass(on deck: [Card]) throws {
+        guard deck.count == Tile.count, deck.allSatisfy({ $0.rawValue.count == Card.size }) else {
             throw Rejection("bad deck")
         }
-        deck = cards
-        dealingSeat = (dealingSeat + 1) % 4
+        decks.append(deck)
     }
 
     mutating func deal() {
@@ -24,59 +23,100 @@ extension HandState {
         fingerprints[seat].indices.contains(position) && key.fingerprint(at: position) == fingerprints[seat][position]
     }
 
-    /// Takes the four layers of encryption off a tile.
-    func decrypt(_ position: Int, with keys: [TileKey]) -> TileID? {
-        guard let publicKey, let code else { return nil }
-        let number = keys.reduce(deck[position].value) {
-            DecryptionKey(d: $1.exponent.value, n: publicKey.n).decrypt($0)
+    /// Takes the four layers of encryption off a tile. nil if a key is missing, or if it is no tile.
+    /// - Parameter own: the last key, before it is published.
+    func decrypt(_ position: Int, with own: TileKey? = nil) -> TileID? {
+        var card = deck[position]
+        for key in keys[position] {
+            guard let key = key ?? own else { return nil }
+            card = card.multiplied(by: key)
         }
-        return code.tile(number)
+        return Card.tiles.firstIndex(of: card)
     }
 
-    /// Notes what a tile is, after checking the keys to it.
-    mutating func open(_ revealed: RevealedTile) throws -> TileID {
-        let position = revealed.position
-        guard isDealt, faces.indices.contains(position) else { throw Rejection("no such tile") }
-        if let face = faces[position] { return face }
-        guard revealed.keys.count == 4,
-              revealed.keys.indices.allSatisfy({ isGenuine(revealed.keys[$0], at: position, of: $0) }),
-              let tile = decrypt(position, with: revealed.keys) else { throw Rejection("wrong keys") }
-        faces[position] = tile
+    /// Whether the player who holds a tile can see it.
+    func isReadable(_ position: Int, by seat: Int) -> Bool {
+        keys[position].indices.allSatisfy { $0 == seat || keys[position][$0] != nil }
+    }
+
+    /// The tiles that a player owes the others a key to.
+    func owedKeys(of seat: Int) -> [Int] {
+        guard isPlaying else { return [] }
+        let held = seats.indices.filter { $0 != seat }.flatMap { seats[$0].tiles }
+        return (held + revealing).filter { keys[$0][seat] == nil }.sorted()
+    }
+
+    mutating func give(_ shares: [KeyShare], from seat: Int) throws {
+        // the hand can have ended in the meantime
+        guard isPlaying || !isDealt else { return }
+        let owed = Set(owedKeys(of: seat))
+        guard !shares.isEmpty, shares.allSatisfy({ owed.contains($0.position) }) else { throw Rejection("no such key wanted") }
+        for share in shares { try note(share, of: seat) }
+        for position in revealing.sorted() where keys[position].allSatisfy({ $0 != nil }) {
+            revealing.remove(position)
+            faces[position] = decrypt(position)
+            if faces[position] == nil { end(.draw(.tampered)) }
+        }
+    }
+
+    private mutating func note(_ share: KeyShare, of seat: Int) throws {
+        guard isGenuine(share.key, at: share.position, of: seat) else { throw Rejection("wrong key") }
+        keys[share.position][seat] = share.key
+    }
+
+    /// A player shows a tile, which everybody else has given their key to.
+    mutating func open(_ share: KeyShare, of seat: Int) throws -> TileID {
+        guard isDealt, faces.indices.contains(share.position) else { throw Rejection("no such tile") }
+        if let face = faces[share.position] { return face }
+        try note(share, of: seat)
+        guard let tile = decrypt(share.position) else { throw Rejection("not a tile") }
+        faces[share.position] = tile
         return tile
     }
 
     /// The same for several tiles, which have to be exactly those at the expected positions.
-    mutating func open(_ revealed: [RevealedTile], expected: [Int]) throws -> [TileID] {
-        guard revealed.map(\.position).sorted() == expected.sorted() else { throw Rejection("not the right tiles") }
-        return try revealed.map { try open($0) }
+    mutating func open(_ shares: [KeyShare], of seat: Int, expected: [Int]) throws -> [TileID] {
+        guard shares.map(\.position).sorted() == expected.sorted() else { throw Rejection("not the right tiles") }
+        return try shares.map { try open($0, of: seat) }
     }
 
-    /// Notes keys to tiles that everybody may see.
-    mutating func reveal(_ shares: [KeyShare], from seat: Int) throws {
-        var isNew = false
-        for share in shares where revealing[share.position]?[seat] == .some(nil) {
-            guard isGenuine(share.key, at: share.position, of: seat) else { throw Rejection("wrong key") }
-            isNew = true
-            revealing[share.position]![seat] = share.key
-            let keys = revealing[share.position]!.compactMap { $0 }
-            guard keys.count == 4 else { continue }
-            guard let tile = decrypt(share.position, with: keys) else { throw Rejection("not a tile") }
-            faces[share.position] = tile
-            revealing[share.position] = nil
+    /// A player shows cards that cannot be in a proper deck, which ends the hand.
+    mutating func complain(about shares: [KeyShare], _ seat: Int) throws {
+        guard isPlaying, shares.allSatisfy({ seats[seat].tiles.contains($0.position) && isReadable($0.position, by: seat) })
+        else { throw Rejection("nothing to complain about") }
+        for share in shares {
+            try note(share, of: seat)
+            faces[share.position] = decrypt(share.position)
         }
-        guard isNew else { throw Rejection("nothing to reveal") }
+        guard hasDoubles || shares.contains(where: { faces[$0.position] == nil }) else { throw Rejection("proper tiles") }
+        end(.draw(.tampered))
     }
 
-    /// Opens the whole deck after the hand. Returns whether it holds every tile once.
-    mutating func openAll() -> Bool {
-        let hand = self
-        let closed = faces.indices.filter { faces[$0] == nil }
-        let tiles = concurrentMap(closed) { position in
-            hand.decrypt(position, with: hand.seats.map { $0.auditKeys![position] })
+    /// Whether a tile has turned up twice.
+    var hasDoubles: Bool {
+        let known = faces.compactMap { $0 }
+        return Set(known).count < known.count
+    }
+
+    /// Repeats what everybody did with the deck, in the same order, and opens all tiles.
+    ///
+    /// What a player got from the one before is known to be right when it is that player's turn. So
+    /// nobody can get the blame for what somebody else has done.
+    /// - Returns: The first who did something else, or gave a wrong seed.
+    func audit(_ seats: [SeatKeys]) -> (culprit: Int?, faces: [TileID]) {
+        var tiles = Array(Card.tiles.indices)
+        var deck = Card.tiles
+        for (seat, keys) in seats.enumerated() {
+            let hidden = Dictionary(uniqueKeysWithValues: zip(keys.hide(deck), tiles))
+            deck = decks[seat]
+            tiles = deck.compactMap { hidden[$0] }
+            guard Set(tiles).count == Tile.count else { return (seat, []) }
         }
-        for (position, tile) in zip(closed, tiles) { faces[position] = tile }
-        revealing = [:]
-        return Set(faces.compactMap { $0 }).count == Tile.count
+        for (seat, keys) in seats.enumerated() {
+            guard keys.fingerprints == fingerprints[seat], keys.hasLocked(deck, into: decks[4 + seat]) else { return (seat, []) }
+            deck = decks[4 + seat]
+        }
+        return (nil, tiles)
     }
 
     // MARK: Drawing
@@ -84,7 +124,7 @@ extension HandState {
     mutating func flipDora() {
         let position = Wall.doraIndicators + doraCount
         doraCount += 1
-        if faces[position] == nil { revealing[position] = [nil, nil, nil, nil] }
+        if faces[position] == nil { revealing.insert(position) }
     }
 
     mutating func draw(_ seat: Int) {
@@ -143,7 +183,18 @@ extension HandState {
     mutating func end(_ ending: Ending) {
         self.ending = ending
         window = nil
+        pendingMeld = nil
         step = .audit
+    }
+
+    /// The wins of a player do not count, those of others do.
+    mutating func dropWins(of seat: Int, instead reason: DrawReason) {
+        guard case .wins(let wins) = ending else {
+            if reason == .tampered { ending = .draw(reason) }
+            return
+        }
+        let others = wins.filter { $0.seat != seat }
+        ending = others.isEmpty ? .draw(reason) : .wins(others)
     }
 
     /// The reason to abort the hand after a discard, if there is one.
@@ -164,13 +215,13 @@ extension HandState {
         step = .calls
     }
 
-    mutating func ankan(_ seat: Int, _ revealed: [RevealedTile]) throws {
+    mutating func ankan(_ seat: Int, _ shares: [KeyShare]) throws {
         guard step == .turn, turn == seat, canKan else { throw Rejection("no kan now") }
-        let positions = revealed.map(\.position)
+        let positions = shares.map(\.position)
         guard Set(positions).count == 4, positions.count == 4, Set(positions).isSubset(of: seats[seat].tiles) else {
             throw Rejection("not in the hand")
         }
-        let tiles = try revealed.map { try open($0) }
+        let tiles = try shares.map { try open($0, of: seat) }
         guard Set(tiles.map(Tile.kind)).count == 1 else { throw Rejection("not four of a kind") }
         if seats[seat].riichi != nil, drawn == nil || !positions.contains(drawn!) {
             throw Rejection("the hand is fixed after riichi")
@@ -178,14 +229,14 @@ extension HandState {
         open(CallWindow(.ankan, from: seat, position: positions[0], tile: tiles[0], kan: positions))
     }
 
-    mutating func kakan(_ seat: Int, _ revealed: RevealedTile) throws {
+    mutating func kakan(_ seat: Int, _ share: KeyShare) throws {
         guard step == .turn, turn == seat, canKan else { throw Rejection("no kan now") }
-        guard seats[seat].tiles.contains(revealed.position) else { throw Rejection("not in the hand") }
-        let tile = try open(revealed)
+        guard seats[seat].tiles.contains(share.position) else { throw Rejection("not in the hand") }
+        let tile = try open(share, of: seat)
         guard seats[seat].melds.contains(where: { $0.kind == .pon && $0.lowest == Tile.kind(tile) }) else {
             throw Rejection("no pon to add to")
         }
-        open(CallWindow(.kakan, from: seat, position: revealed.position, tile: tile, kan: [revealed.position]))
+        open(CallWindow(.kakan, from: seat, position: share.position, tile: tile, kan: [share.position]))
     }
 
     /// Nobody has won on the tile of a kan, so it is made.
@@ -208,15 +259,15 @@ extension HandState {
         drew(Wall.kanDraws + kanCount - 1, seat, afterKan: true)
     }
 
-    mutating func meld(_ seat: Int, _ revealed: [RevealedTile]) throws {
+    mutating func meld(_ seat: Int, _ shares: [KeyShare]) throws {
         guard step == .meld, let pending = pendingMeld, pending.seat == seat else { throw Rejection("no call") }
         let window = pending.window
-        let positions = revealed.map(\.position)
+        let positions = shares.map(\.position)
         let needed = pending.kind == .daiminkan ? 3 : 2
         guard positions.count == needed, Set(positions).count == needed, Set(positions).isSubset(of: seats[seat].tiles) else {
             throw Rejection("not in the hand")
         }
-        let tiles = try revealed.map { try open($0) }
+        let tiles = try shares.map { try open($0, of: seat) }
         let called = Tile.kind(window.tile)
         let kinds = (tiles.map(Tile.kind) + [called]).sorted()
         if pending.kind == .chi {

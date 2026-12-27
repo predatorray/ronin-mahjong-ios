@@ -1,5 +1,4 @@
 import Foundation
-import MentalPokerToolkit
 
 /// Why an event was ignored: it came too late, or somebody tries to cheat.
 struct Rejection: Error, Equatable {
@@ -25,14 +24,13 @@ extension GameState {
 
     private mutating func handle(_ event: GameEvent, from sender: String) throws {
         switch event {
-        case .start(let players, let rules, let primeBits):
+        case .start(let players, let rules):
             try require(sender == host, "only the host starts the game")
             try require(phase == .waiting, "already started")
             try require(players.count == 4, "need four players")
-            try require(rules.isValid && (16...2048).contains(primeBits), "bad rules")
+            try require(rules.isValid, "bad rules")
             self.players = players
             self.rules = rules
-            self.primeBits = primeBits
             scores = [Int](repeating: rules.startingPoints, count: 4)
             phase = .playing
             startHand()
@@ -42,9 +40,13 @@ extension GameState {
             try require(phase == .playing && GameState.seats.contains(seat), "nobody to replace")
             players[seat] = player
             guard hand!.step != .result else { return }
-            hand!.ending = .draw(.replaced)
-            hand!.window = nil
-            hand!.pendingMeld = nil
+            if hand!.step == .audit {
+                // Leaving now does not save anybody from the result. But a win does not count without
+                // the proof that it was fair.
+                hand!.dropWins(of: seat, instead: .replaced)
+            } else {
+                hand!.end(.draw(.replaced))
+            }
             finishHand(audited: false)
 
         case .hand(let number, let seat, let event):
@@ -66,28 +68,20 @@ extension GameState {
     private mutating func handle(_ event: HandEvent, _ seat: Int) throws {
         var h = hand!
         switch event {
-        case .primes(let key):
-            try require(h.step == .primes && seat == 0, "unexpected primes")
-            try require(key.p.bitWidth == primeBits && key.q.bitWidth == primeBits, "primes of the wrong size")
-            h.publicKey = key
-            h.code = TileCode(key)
-            h.deck = h.code!.deck
-            h.step = .shuffle
-
         case .shuffled(let deck):
             try require(h.step == .shuffle && seat == h.dealingSeat, "unexpected shuffle")
-            try h.setDeck(deck)
-            if h.dealingSeat == 0 { h.step = .lock }
+            try h.pass(on: deck)
+            h.step = h.decks.count == 4 ? .lock : .shuffle
 
         case .locked(let deck, let fingerprints):
             try require(h.step == .lock && seat == h.dealingSeat, "unexpected lock")
             try require(fingerprints.count == Tile.count, "bad fingerprints")
-            try h.setDeck(deck)
+            try h.pass(on: deck)
             h.fingerprints[seat] = fingerprints
-            if h.dealingSeat == 0 { h.deal() }
+            if h.decks.count == 8 { h.deal() } else { h.step = .lock }
 
-        case .reveal(let shares):
-            try h.reveal(shares, from: seat)
+        case .keys(let shares):
+            try h.give(shares, from: seat)
 
         case .discard(let tile, let riichi):
             try discard(&h, seat, tile, riichi: riichi)
@@ -95,7 +89,7 @@ extension GameState {
         case .tsumo(let tiles):
             try require(h.step == .turn && h.turn == seat, "not the player's turn")
             guard let drawn = h.drawn else { throw Rejection("nothing drawn") }
-            let concealed = try h.open(tiles, expected: h.seats[seat].tiles)
+            let concealed = try h.open(tiles, of: seat, expected: h.seats[seat].tiles)
             let win = WinRecord(
                 seat: seat, from: nil, tiles: h.seats[seat].tiles, winningTile: h.faces[drawn]!,
                 flags: h.winFlags(seat, isTsumo: true))
@@ -105,7 +99,7 @@ extension GameState {
         case .kyuushu(let tiles):
             try require(h.step == .turn && h.turn == seat, "not the player's turn")
             try require(rules.abortiveDraws && h.isFirstTurn(of: seat) && h.drawn != nil, "too late to abort")
-            let kinds = Set(try h.open(tiles, expected: h.seats[seat].tiles).map(Tile.kind))
+            let kinds = Set(try h.open(tiles, of: seat, expected: h.seats[seat].tiles).map(Tile.kind))
             try require(kinds.count(where: Kind.isTerminalOrHonor) >= 9, "not nine terminals")
             h.end(.draw(.kyuushu))
 
@@ -135,24 +129,31 @@ extension GameState {
             try require(h.step == .tenpai && h.seats[seat].isTenpai == nil, "unexpected tenpai")
             var isTenpai = false
             if let tiles {
-                let concealed = try h.open(tiles, expected: h.seats[seat].tiles)
+                let concealed = try h.open(tiles, of: seat, expected: h.seats[seat].tiles)
                 isTenpai = !h.waits(of: concealed, seat).isEmpty
             }
             h.seats[seat].isTenpai = isTenpai
             if h.seats.allSatisfy({ $0.isTenpai != nil }) { h.end(.draw(.exhaustive)) }
 
-        case .audit(let keys):
-            try require(h.step == .audit && h.seats[seat].auditKeys == nil, "unexpected audit")
-            try require(keys.count == Tile.count, "need all keys")
-            for (position, key) in keys.enumerated() {
-                try require(h.isGenuine(key, at: position, of: seat), "wrong key")
-            }
-            h.seats[seat].auditKeys = keys
-            if h.seats.allSatisfy({ $0.auditKeys != nil }) {
-                let isComplete = h.openAll()
-                if !isComplete { h.ending = .draw(.tampered) }
+        case .spoiled(let tiles):
+            try h.complain(about: tiles, seat)
+
+        case .audit(let seed):
+            try require(h.step == .audit && h.seats[seat].keys == nil, "unexpected audit")
+            try require(seed.count == SeatKeys.seedSize, "not a seed")
+            h.seats[seat].keys = SeatKeys(seed: seed)
+            let keys = h.seats.compactMap(\.keys)
+            if keys.count == 4 {
+                let (culprit, faces) = h.audit(keys)
+                h.revealing = []
+                if let culprit {
+                    h.culprit = culprit
+                    h.dropWins(of: culprit, instead: .tampered)
+                } else {
+                    h.faces = faces
+                }
                 hand = h
-                finishHand(audited: isComplete)
+                finishHand(audited: culprit == nil)
                 return
             }
 
@@ -165,16 +166,17 @@ extension GameState {
                 return
             }
         }
+        if h.isPlaying, h.hasDoubles { h.end(.draw(.tampered)) }
         hand = h
     }
 
     // MARK: Discards and calls
 
-    private func discard(_ h: inout HandState, _ seat: Int, _ revealed: RevealedTile, riichi: Bool) throws {
+    private func discard(_ h: inout HandState, _ seat: Int, _ share: KeyShare, riichi: Bool) throws {
         try require(h.step == .turn && h.turn == seat, "not the player's turn")
-        let position = revealed.position
+        let position = share.position
         try require(h.seats[seat].tiles.contains(position), "not in the hand")
-        let tile = try h.open(revealed)
+        let tile = try h.open(share, of: seat)
         try require(!h.forbidden.contains(Tile.kind(tile)), "may not be discarded after this call")
         if h.seats[seat].riichi != nil {
             try require(!riichi && position == h.drawn, "the hand is fixed after riichi")
@@ -197,7 +199,7 @@ extension GameState {
         h.open(CallWindow(.discard, from: seat, position: position, tile: tile, isLast: h.tilesLeft == 0))
     }
 
-    private mutating func answer(_ h: inout HandState, _ seat: Int, _ answer: CallAnswer, _ tiles: [RevealedTile]?) throws {
+    private mutating func answer(_ h: inout HandState, _ seat: Int, _ answer: CallAnswer, _ tiles: [KeyShare]?) throws {
         guard h.step == .calls, let window = h.window, window.answers[seat] == nil else {
             throw Rejection("nothing to answer")
         }
@@ -205,7 +207,7 @@ extension GameState {
         switch answer {
         case .pass: break
         case .ron:
-            guard let tiles, let concealed = try? h.open(tiles, expected: h.seats[seat].tiles),
+            guard let tiles, let concealed = try? h.open(tiles, of: seat, expected: h.seats[seat].tiles),
                   canRon(h, seat, concealed) else { answer = .pass; break }
         case .pon, .chi, .kan:
             if window.source != .discard || window.isLast || h.seats[seat].riichi != nil

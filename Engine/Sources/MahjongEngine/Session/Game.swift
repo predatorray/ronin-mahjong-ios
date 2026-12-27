@@ -1,5 +1,4 @@
 import Foundation
-import MentalPokerToolkit
 
 /// The part of this device in a game: follows the events, and does what has to be done for the seats
 /// that it plays. That is not only to decide. A seat also shuffles, gives the others the keys to their
@@ -31,12 +30,13 @@ final class Game {
 
     /// What this device knows about one of its seats in the current hand.
     private struct OwnHand {
-        /// The keys that the seats have given to the tiles, by position and seat.
-        var received: [Int: [Int: TileKey]] = [:]
         /// The tiles that only the player knows.
         var faces: [Int: TileID] = [:]
         /// The tiles that the seat has given its key to.
         var given: Set<Int> = []
+        /// Cards that are no tile, or the same one as another.
+        var spoiled: Set<Int> = []
+        var hasComplained = false
         /// The tiles for the call that the player has made.
         var plannedMeld: [Int] = []
     }
@@ -74,7 +74,7 @@ final class Game {
     }
 
     func post(_ event: GameEvent) {
-        bus.send(.event(event), to: nil)
+        bus.send(event)
     }
 
     func decider(of seat: Int) -> (any Decider)? { deciders[seat]?.decider }
@@ -99,32 +99,23 @@ final class Game {
         return held.count == positions.count ? held : nil
     }
 
-    // MARK: Messages
+    // MARK: Events
 
-    private func receive(_ message: GameMessage, from sender: String) {
-        switch message {
-        case .event(let event):
-            let hand = state.hand?.number
-            do {
-                try state.apply(event, from: sender)
-            } catch {
-                if let rejection = error as? Rejection { rejections.append(rejection) }
-                return
-            }
-            if state.hand?.number != hand {
-                keys = [:]
-                hands = [:]
-            }
-            cancelOutdatedJobs()
-            updateDeciders()
-            applied(event)
-        case .keys(let number, let from, let to, let shares):
-            guard let hand = state.hand, hand.number == number, GameState.seats.contains(from),
-                  state.players[from].controller == sender, state.seats(playedBy: peer).contains(to) else { return }
-            for share in shares where hand.isGenuine(share.key, at: share.position, of: from) {
-                hands[to, default: OwnHand()].received[share.position, default: [:]][from] = share.key
-            }
+    private func receive(_ event: GameEvent, from sender: String) {
+        let hand = state.hand?.number
+        do {
+            try state.apply(event, from: sender)
+        } catch {
+            if let rejection = error as? Rejection { rejections.append(rejection) }
+            return
         }
+        if state.hand?.number != hand {
+            keys = [:]
+            hands = [:]
+        }
+        cancelOutdatedJobs()
+        updateDeciders()
+        applied(event)
         work()
         changed()
     }
@@ -157,43 +148,48 @@ final class Game {
         for seat in seats { giveKeys(of: seat) }
         for seat in seats {
             openTiles(of: seat)
+            if complain(for: seat) { continue }
             act(for: seat)
         }
     }
 
     private func giveKeys(of seat: Int) {
-        guard let hand = state.hand, hand.isDealt, let keys = keys[seat] else { return }
-        for other in GameState.seats {
-            let new = hand.seats[other].tiles.filter { hands[seat, default: OwnHand()].given.insert($0).inserted }
-            guard !new.isEmpty else { continue }
-            if state.players[other].controller == peer {
-                for position in new {
-                    hands[other, default: OwnHand()].received[position, default: [:]][seat] = keys.key(at: position)
-                }
-            } else {
-                bus.send(
-                    .keys(hand: hand.number, from: seat, to: other, new.map(keys.share)), to: state.players[other].controller)
-            }
-        }
-        let shares = hand.revealing.filter { $0.value[seat] == nil && hands[seat]!.given.insert($0.key).inserted }
-        if !shares.isEmpty { post(.hand(hand.number, seat: seat, .reveal(shares.keys.sorted().map(keys.share)))) }
+        guard let hand = state.hand, let keys = keys[seat] else { return }
+        let new = hand.owedKeys(of: seat).filter { hands[seat, default: OwnHand()].given.insert($0).inserted }
+        if !new.isEmpty { post(.hand(hand.number, seat: seat, .keys(new.map(keys.share)))) }
     }
 
     private func openTiles(of seat: Int) {
-        guard let hand = state.hand else { return }
-        for position in hand.seats[seat].tiles where face(position, seenBy: seat) == nil {
-            if let keys = hands[seat]?.received[position], keys.count == 4 {
-                hands[seat]!.faces[position] = hand.decrypt(position, with: GameState.seats.map { keys[$0]! })
-            }
+        guard let hand = state.hand, hand.isPlaying, let keys = keys[seat] else { return }
+        var own = hands[seat] ?? OwnHand()
+        let new = hand.seats[seat].tiles.filter {
+            hand.faces[$0] == nil && own.faces[$0] == nil && hand.isReadable($0, by: seat)
         }
+        let tiles = concurrentMap(new) { hand.decrypt($0, with: keys.share($0).key) }
+        for (position, tile) in zip(new, tiles) {
+            if let tile { own.faces[position] = tile } else { own.spoiled.insert(position) }
+        }
+        // the same tile twice, one of them in this hand
+        let places = Dictionary(grouping: own.faces.keys + hand.faces.indices.filter { hand.faces[$0] != nil && own.faces[$0] == nil }) {
+            own.faces[$0] ?? hand.faces[$0]!
+        }
+        for doubled in places.values where doubled.count > 1 { own.spoiled.formUnion(doubled) }
+        hands[seat] = own
+    }
+
+    /// Shows everybody that the deck was changed, if it was. Returns whether that is so.
+    private func complain(for seat: Int) -> Bool {
+        guard let hand = state.hand, hand.isPlaying, let own = hands[seat], !own.spoiled.isEmpty else { return false }
+        let spoiled = hand.seats[seat].tiles.filter(own.spoiled.contains)
+        guard !own.hasComplained, !spoiled.isEmpty else { return own.hasComplained }
+        hands[seat]!.hasComplained = true
+        post(.hand(hand.number, seat: seat, .spoiled(reveal(spoiled, of: seat))))
+        return true
     }
 
     /// Shows tiles of a hand to everybody.
-    private func reveal(_ positions: [Int], of seat: Int) -> [RevealedTile] {
-        positions.map { position in
-            let keys = hands[seat]?.received[position] ?? [:]
-            return RevealedTile(position: position, keys: GameState.seats.compactMap { keys[$0] })
-        }
+    private func reveal(_ positions: [Int], of seat: Int) -> [KeyShare] {
+        positions.compactMap { keys[seat]?.share($0) }
     }
 
     /// Does something for a seat, once in each step.
@@ -212,17 +208,13 @@ final class Game {
         let game = state
         let own = hand.seats[seat]
         switch hand.step {
-        case .primes:
-            guard seat == 0 else { return }
-            start(seat, hand) { await Task.detached { .primes(.generate(bits: game.primeBits)) }.value }
-
         case .shuffle:
-            guard seat == hand.dealingSeat, let publicKey = hand.publicKey else { return }
+            guard seat == hand.dealingSeat else { return }
             // whoever shuffles after the first player keeps the order of a fixed wall
             let order = riggedWalls[hand.number].map { seat == 0 ? $0 : Array($0.indices) }
             start(seat, hand) { [weak self] in
-                let (keys, deck) = try await Task.detached {
-                    let keys = try SeatKeys.generate(for: publicKey)
+                let (keys, deck) = await Task.detached {
+                    let keys = SeatKeys()
                     return (keys, keys.shuffle(hand.deck, order: order))
                 }.value
                 try Task.checkCancellation()
@@ -286,8 +278,8 @@ final class Game {
             }
 
         case .audit:
-            guard own.auditKeys == nil, let keys = keys[seat] else { return }
-            start(seat, hand) { .audit(keys.allKeys) }
+            guard own.keys == nil, let keys = keys[seat] else { return }
+            start(seat, hand) { .audit(seed: keys.seed) }
 
         case .result:
             guard !own.isReady, game.players[seat].kind != .human else { return }

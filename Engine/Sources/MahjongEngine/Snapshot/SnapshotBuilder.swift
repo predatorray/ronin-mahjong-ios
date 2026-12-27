@@ -73,7 +73,6 @@ private struct TableBuilder {
         // before a draw
         let isResting = concealed.count % 3 == 1 && !isOver
         let shuffled: Int? = switch hand.step {
-        case .primes: 0
         case .shuffle, .lock: hand.dealingSeat
         default: nil
         }
@@ -188,6 +187,7 @@ private struct TableBuilder {
                     melds: hand.seats[seat].melds.map { Meld($0, of: seat) })
             },
             nagashi: outcome.nagashi.map(place),
+            culprit: outcome.culprit.map(place),
             deltas: byPlace(outcome.deltas),
             scoresAfter: byPlace(outcome.scores),
             doraIndicators: hand.doraIndicators,

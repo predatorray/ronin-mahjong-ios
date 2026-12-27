@@ -1,34 +1,93 @@
+import BigInt
 import Foundation
-import MentalPokerToolkit
 #if canImport(CryptoKit)
 import CryptoKit
 #else
 import Crypto
 #endif
 
-// How the players deal without a dealer they would have to trust:
+// How the players deal without a dealer they would have to trust (mental poker):
 //
-// 1. One of them picks the two primes of the hand.
-// 2. Each player encrypts and shuffles the deck. Nobody knows the order then.
-// 3. Each player replaces that encryption with a key of its own for every tile, and publishes a
-//    fingerprint of each key.
-// 4. A tile is seen by whoever has the keys of all four players to it. To deal it, the others give
-//    theirs to the player who draws it; to discard it, that player publishes all four. The
-//    fingerprints prove that they are the right ones.
-// 5. After the hand everybody publishes all keys, which shows whether the deck was complete.
+// 1. Each player in turn encrypts and shuffles the deck. Nobody knows the order then.
+// 2. Each player in turn replaces that encryption with a key of its own for every tile, and publishes
+//    a fingerprint of each key.
+// 3. A tile is known to whoever has the keys of all four players to it. To deal it, the other three
+//    publish theirs, so that only the player who holds it can see it. To discard it, that player
+//    publishes the last one. The fingerprints prove that they are the right ones.
+// 4. After the hand everybody publishes the seed that all their keys come from. So every device can
+//    repeat what each player did, and see who has changed the deck, if anybody has.
+//
+// This is fair as long as no two players work together: they could tell each other their tiles, as at
+// a real table.
+//
+// The encryption has to give the same result in whatever order the four keys are applied. That is what
+// a key exchange does (X25519): a tile is a point on Curve25519, and a key is a number to multiply it
+// by. Nobody can tell which of two points belongs to a tile, or has any use for comparing them.
 
-/// The key of one player to one tile.
-struct TileKey: Codable, Equatable, Sendable {
-    var exponent: Packed
-    /// Random bytes that keep others from guessing the key by its fingerprint.
-    var salt: Data
+/// A tile in the deck, in an encrypted form: the x-coordinate of a point.
+struct Card: RawRepresentable, Codable, Hashable, Sendable {
+    let rawValue: Data
+
+    static let size = 32
+
+    /// The tiles before anybody has encrypted them, by ``TileID``. They come from a hash, so that nobody
+    /// knows anything that connects one with another.
+    static let tiles: [Card] = concurrentMap(0..<Tile.count) { tile in
+        // any point will do that is on the curve, and that encryption can be taken off again
+        let probe = TileKey(rawValue: Data(SHA256.hash(data: Data("ronin probe".utf8))))
+        let inverse = probe.inverse
+        for attempt in 0... {
+            let hash = Card(rawValue: Data(SHA256.hash(data: Data("ronin tile \(tile), \(attempt)".utf8))))
+            let card = hash.multiplied(by: probe)
+            if card.multiplied(by: probe).multiplied(by: inverse) == card { return card }
+        }
+        fatalError("every other hash is on the curve")
+    }
+
+    /// All zero if this is not a proper point. That is never a tile.
+    func multiplied(by key: TileKey) -> Card {
+        typealias Curve = Curve25519.KeyAgreement
+        guard let key = try? Curve.PrivateKey(rawRepresentation: key.rawValue),
+              let point = try? Curve.PublicKey(rawRepresentation: rawValue),
+              let product = try? key.sharedSecretFromKeyAgreement(with: point) else {
+            return Card(rawValue: Data(count: Card.size))
+        }
+        return Card(rawValue: product.withUnsafeBytes { Data($0) })
+    }
+}
+
+/// The key of one player to one tile: multiplying the card by it takes the player's encryption off.
+struct TileKey: RawRepresentable, Codable, Equatable, Sendable {
+    let rawValue: Data
+
+    /// The number of points that the tiles are among.
+    private static let order = BigUInt(1) << 252 + BigUInt("27742317777372353535851937790883648493")
+
+    init(rawValue: Data) {
+        self.rawValue = rawValue
+    }
+
+    /// One of the many keys that come from a seed.
+    init(seed: SymmetricKey, _ purpose: String) {
+        rawValue = Data(HMAC<SHA256>.authenticationCode(for: Data(purpose.utf8), using: seed))
+    }
 
     func fingerprint(at position: Int) -> Data {
-        var hash = SHA256()
-        hash.update(data: Data("ronin:\(position):".utf8))
-        hash.update(data: salt)
-        hash.update(data: exponent.value.serialize())
-        return Data(hash.finalize())
+        Data(SHA256.hash(data: Data("ronin key \(position):".utf8) + rawValue))
+    }
+
+    /// The key that undoes what this one does.
+    var inverse: TileKey {
+        // X25519 fixes some bits of every key, so that it is a multiple of 8 between 2^254 and 2^255
+        var bytes = [UInt8](rawValue)
+        bytes[0] &= 0xf8
+        bytes[31] = bytes[31] & 0x7f | 0x40
+        let inverse = (BigUInt(Data(bytes.reversed())) * 8).inverse(TileKey.order)!
+        // The opposite point has the same x-coordinate, so the opposite number does just as well. One of
+        // the two is large enough. (Chances are 1 in 2^127 that the other one is too large.)
+        let half = inverse.bitWidth == 252 ? inverse : TileKey.order - inverse
+        let result = (half * 8).serialize()
+        return TileKey(rawValue: Data((Data(count: max(0, 32 - result.count)) + result).reversed()))
     }
 }
 
@@ -38,138 +97,68 @@ struct KeyShare: Codable, Equatable, Sendable {
     var key: TileKey
 }
 
-/// A tile that is shown to everybody.
-struct RevealedTile: Codable, Equatable, Sendable {
-    var position: Int
-    /// The keys of all four players, by seat.
-    var keys: [TileKey]
-}
+/// The secret keys of one seat for one hand.
+struct SeatKeys: Sendable {
+    static let seedSize = 32
 
-/// A big number, stored in few bytes.
-struct Packed: Codable, Hashable, Sendable {
-    var value: BigUInt
+    /// Everything else comes from this. Published after the hand.
+    let seed: Data
+    /// Hides all tiles while the deck is shuffled.
+    private let main: TileKey
+    /// To the tiles by position, once the deck is in order.
+    private let unlocking: [TileKey]
 
-    init(_ value: BigUInt) {
-        self.value = value
+    init() {
+        self.init(seed: SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) })
     }
 
+    init(seed: Data) {
+        self.seed = seed
+        let key = SymmetricKey(data: seed)
+        main = TileKey(seed: key, "main")
+        unlocking = (0..<Tile.count).map { TileKey(seed: key, "tile \($0)") }
+    }
+
+    /// - Parameter order: replaces the random order in tests.
+    func shuffle(_ deck: [Card], order: [Int]? = nil) -> [Card] {
+        let order = order ?? deck.indices.shuffled()
+        return hide(order.map { deck[$0] })
+    }
+
+    /// What the shuffle does to the tiles, without changing their order.
+    func hide(_ deck: [Card]) -> [Card] { concurrentMap(deck) { $0.multiplied(by: main) } }
+
+    func lock(_ deck: [Card]) -> [Card] {
+        concurrentMap(Array(unhide(deck).enumerated())) { position, card in
+            card.multiplied(by: unlocking[position].inverse)
+        }
+    }
+
+    /// Whether the seat has made one deck out of the other with these keys.
+    func hasLocked(_ old: [Card], into new: [Card]) -> Bool {
+        let opened = concurrentMap(Array(new.enumerated())) { position, card in
+            card.multiplied(by: unlocking[position])
+        }
+        return opened == unhide(old)
+    }
+
+    private func unhide(_ deck: [Card]) -> [Card] {
+        let inverse = main.inverse
+        return concurrentMap(deck) { $0.multiplied(by: inverse) }
+    }
+
+    func share(_ position: Int) -> KeyShare { KeyShare(position: position, key: unlocking[position]) }
+
+    var fingerprints: [Data] { unlocking.enumerated().map { $1.fingerprint(at: $0) } }
+}
+
+extension SeatKeys: Codable {
     init(from decoder: any Decoder) throws {
-        value = BigUInt(try decoder.singleValueContainer().decode(Data.self))
+        self.init(seed: try decoder.singleValueContainer().decode(Data.self))
     }
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
-        try container.encode(value.serialize())
-    }
-}
-
-/// The numbers that stand for the 136 tiles before they are encrypted.
-///
-/// Encryption does not hide whether a number is a square modulo the primes. So only squares are used:
-/// the smallest ones, which all players can find on their own.
-struct TileCode: Codable, Equatable, Sendable {
-    /// By tile, in ascending order.
-    let numbers: [Int]
-
-    init(_ key: PublicKey) {
-        var numbers: [Int] = []
-        var candidate = 2
-        while numbers.count < Tile.count {
-            if TileCode.isSquare(candidate, modulo: key.p), TileCode.isSquare(candidate, modulo: key.q) {
-                numbers.append(candidate)
-            }
-            candidate += 1
-        }
-        self.numbers = numbers
-    }
-
-    var deck: [Packed] { numbers.map { Packed(BigUInt($0)) } }
-
-    func tile(_ number: BigUInt) -> TileID? {
-        guard number.bitWidth < Int.bitWidth else { return nil }
-        return numbers.firstIndex(of: Int(number))
-    }
-
-    /// The Legendre symbol, by the law of quadratic reciprocity.
-    static func isSquare(_ number: Int, modulo prime: BigUInt) -> Bool {
-        var sign = 1
-        var number = number
-        let twos = number.trailingZeroBitCount
-        number >>= twos
-        let mod8 = Int(prime % 8)
-        if !twos.isMultiple(of: 2), mod8 == 3 || mod8 == 5 { sign = -sign }
-        if number == 1 { return sign == 1 }
-        if number % 4 == 3, mod8 % 4 == 3 { sign = -sign }
-        // from here on both numbers are small
-        var (top, bottom) = (Int(prime % BigUInt(number)), number)
-        while top != 0 {
-            while top.isMultiple(of: 2) {
-                top /= 2
-                if bottom % 8 == 3 || bottom % 8 == 5 { sign = -sign }
-            }
-            swap(&top, &bottom)
-            if top % 4 == 3, bottom % 4 == 3 { sign = -sign }
-            top %= bottom
-        }
-        return bottom == 1 && sign == 1
-    }
-}
-
-/// The secret keys of one seat for one hand.
-struct SeatKeys: Sendable {
-    let main: ShamirRivestAdleman
-    let individual: [ShamirRivestAdleman]
-    let salts: [Data]
-
-    static func generate(for key: PublicKey) throws -> SeatKeys {
-        try SeatKeys(
-            main: .generate(for: key),
-            individual: concurrentMap(0..<Tile.count) { _ in try .generate(for: key) },
-            salts: (0..<Tile.count).map { _ in Data((0..<12).map { _ in UInt8.random(in: .min ... .max) }) })
-    }
-
-    /// - Parameter order: replaces the random order in tests.
-    func shuffle(_ deck: [Packed], order: [Int]? = nil) -> [Packed] {
-        let order = order ?? deck.indices.shuffled()
-        return concurrentMap(order) { Packed(main.encryptionKey.encrypt(deck[$0].value)) }
-    }
-
-    func lock(_ deck: [Packed]) -> [Packed] {
-        concurrentMap(deck.indices) {
-            Packed(individual[$0].encryptionKey.encrypt(main.decryptionKey.decrypt(deck[$0].value)))
-        }
-    }
-
-    func key(at position: Int) -> TileKey {
-        TileKey(exponent: Packed(individual[position].decryptionKey.d), salt: salts[position])
-    }
-
-    func share(_ position: Int) -> KeyShare { KeyShare(position: position, key: key(at: position)) }
-
-    var allKeys: [TileKey] { (0..<Tile.count).map(key) }
-
-    var fingerprints: [Data] { allKeys.enumerated().map { $1.fingerprint(at: $0) } }
-}
-
-extension SeatKeys: Codable {
-    private enum CodingKeys: CodingKey { case publicKey, main, individual, salts }
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let key = try container.decode(PublicKey.self, forKey: .publicKey)
-        func pair(_ exponent: Packed) throws -> ShamirRivestAdleman {
-            try ShamirRivestAdleman(publicKey: key, e: exponent.value)
-        }
-        main = try pair(container.decode(Packed.self, forKey: .main))
-        individual = try container.decode([Packed].self, forKey: .individual).map(pair)
-        salts = try container.decode([Data].self, forKey: .salts)
-    }
-
-    func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(main.publicKey, forKey: .publicKey)
-        try container.encode(Packed(main.encryptionKey.e), forKey: .main)
-        try container.encode(individual.map { Packed($0.encryptionKey.e) }, forKey: .individual)
-        try container.encode(salts, forKey: .salts)
+        try container.encode(seed)
     }
 }

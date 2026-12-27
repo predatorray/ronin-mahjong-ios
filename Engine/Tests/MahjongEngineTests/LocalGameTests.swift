@@ -188,7 +188,7 @@ struct LostCallTests {
         let players = (0..<4).map {
             Player(controller: "local", name: "", avatar: "rin", kind: $0 == 0 ? .human : .bot)
         }
-        game.post(GameEvent.start(players, TestApp.rules, primeBits: 16))
+        game.post(GameEvent.start(players, TestApp.rules))
         try await until("the first turn") { human.question != nil }
         guard case .turn(let options) = human.question!.choice else { return #expect(Bool(false)) }
         human.answer(human.question!.id, .discard(index: options.drawn!, riichi: false))

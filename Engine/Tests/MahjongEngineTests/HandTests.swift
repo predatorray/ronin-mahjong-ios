@@ -136,7 +136,7 @@ struct HandTests {
         try table.call(1, .pon, "33s")
         try table.play(1, "1m")
         try table.playDrawn(2, 3, 0)
-        try table.send(1, .kakan(table.revealed(table.positions("3s", of: 1))[0]))
+        try table.send(1, .kakan(table.shares(table.positions("3s", of: 1), of: 1)[0]))
         try table.ron(2)
         try table.pass()
         try table.audit()
@@ -181,7 +181,7 @@ struct HandTests {
     @Test func nineTerminalsAbortTheHand() throws {
         var table = try TestTable(wall(["19m19p19s123z2345m"] + HandTests.slow[1...]))
         #expect(table.game.turnOptions(0, table.held(0))?.kyuushu == true)
-        try table.send(0, .kyuushu(table.revealed(table.hand.seats[0].tiles)))
+        try table.send(0, .kyuushu(table.shares(table.hand.seats[0].tiles, of: 0)))
         try table.audit()
         #expect(table.outcome.draw == .kyuushu)
     }
@@ -266,45 +266,26 @@ struct HandTests {
 
     @Test func onlyTheOwnTilesCanBePlayed() throws {
         var table = try TestTable(wall(HandTests.slow))
-        let tile = table.revealed(table.positions("1m", of: 0))[0]
+        let tile = table.shares(table.positions("1m", of: 0), of: 0)[0]
         #expect(throws: Rejection("not the player's seat")) {
             try table.send(0, .discard(tile, riichi: false), from: "p1")
         }
         #expect(throws: Rejection("not the player's turn")) { try table.discard(1, "1m") }
         #expect(throws: Rejection("not in the hand")) {
-            try table.send(0, .discard(table.revealed([20])[0], riichi: false))
+            try table.send(0, .discard(table.shares([20], of: 0)[0], riichi: false))
         }
     }
 
     @Test func aTileCannotBePassedOffAsAnother() throws {
         var table = try TestTable(wall(HandTests.slow))
         let position = table.positions("1m", of: 0)[0]
-        // the keys to another tile
-        let keys = table.revealed(table.positions("9s", of: 0))[0].keys
-        #expect(throws: Rejection("wrong keys")) {
-            try table.send(0, .discard(RevealedTile(position: position, keys: keys), riichi: false))
+        // the key to another tile, and the one of another player
+        let keys = [table.shares(table.positions("9s", of: 0), of: 0)[0].key, table.shares([position], of: 1)[0].key]
+        for key in keys {
+            #expect(throws: Rejection("wrong key")) {
+                try table.send(0, .discard(KeyShare(position: position, key: key), riichi: false))
+            }
         }
-        // one key made up
-        var tile = table.revealed([position])[0]
-        tile.keys[2].exponent = tile.keys[1].exponent
-        #expect(throws: Rejection("wrong keys")) { try table.send(0, .discard(tile, riichi: false)) }
-    }
-
-    @Test func aChangedDeckIsNoticedAfterTheHand() throws {
-        // the last player to shuffle puts a tile in twice
-        var table = try TestTable(wall(
-            ["189m258p369s1234z", "46m234567p34588s", "147m258p369s1234z", "258m147p369s5677z"], draws: "5m"
-        ), deck: { deck in
-            var deck = deck
-            deck[100] = deck[101]
-            return deck
-        })
-        try table.discard(0, "5m")
-        try table.ron(1)
-        try table.pass()
-        try table.audit()
-        #expect(table.outcome.draw == .tampered && table.outcome.wins.isEmpty)
-        #expect(table.game.scores == [25_000, 25_000, 25_000, 25_000])
     }
 
     // MARK: From hand to hand
@@ -313,7 +294,7 @@ struct HandTests {
     private func game(after endings: [(winner: Int?, deltas: [Int])], rules: RuleConfig = RuleConfig()) throws -> GameState {
         var game = GameState(host: "host")
         let players = (0..<4).map { Player(controller: "host", name: "\($0)", avatar: "rin", kind: .bot) }
-        try game.apply(.start(players, rules, primeBits: 16), from: "host")
+        try game.apply(.start(players, rules), from: "host")
         for ending in endings {
             #expect(game.phase == .playing)
             var outcome = HandOutcome(roundWind: game.roundWind, kyoku: game.kyoku, honba: game.honba)

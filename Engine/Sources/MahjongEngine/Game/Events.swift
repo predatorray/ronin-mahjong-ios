@@ -1,5 +1,4 @@
 import Foundation
-import MentalPokerToolkit
 
 public enum PlayerKind: String, Codable, Sendable {
     case human, bot
@@ -24,7 +23,7 @@ struct Player: Codable, Equatable, Sendable {
 /// What changes a game. All devices get the same events in the same order.
 enum GameEvent: Codable, Sendable {
     /// From the host.
-    case start([Player], RuleConfig, primeBits: Int)
+    case start([Player], RuleConfig)
     /// From the host: somebody else plays the seat from now on. The hand is dealt again, because the
     /// keys of the seat are gone.
     case replace(seat: Int, Player)
@@ -34,26 +33,29 @@ enum GameEvent: Codable, Sendable {
 
 enum HandEvent: Codable, Sendable {
     // dealing
-    case primes(PublicKey)
-    case shuffled([Packed])
-    case locked([Packed], fingerprints: [Data])
-    /// Keys to tiles that everybody may see.
-    case reveal([KeyShare])
+    case shuffled([Card])
+    case locked([Card], fingerprints: [Data])
+    /// Keys to tiles that others hold, or that everybody may see.
+    case keys([KeyShare])
+    // From here on, players show tiles that they hold, by publishing their own key.
     // the player's own turn
-    case discard(RevealedTile, riichi: Bool)
-    case tsumo([RevealedTile])
-    case kyuushu([RevealedTile])
-    case ankan([RevealedTile])
-    case kakan(RevealedTile)
+    case discard(KeyShare, riichi: Bool)
+    case tsumo([KeyShare])
+    case kyuushu([KeyShare])
+    case ankan([KeyShare])
+    case kakan(KeyShare)
     // somebody else's tile
-    case answer(CallAnswer, hand: [RevealedTile]?)
+    case answer(CallAnswer, hand: [KeyShare]?)
     /// The tiles for a call that nobody had precedence over.
-    case meld([RevealedTile])
+    case meld([KeyShare])
     case cancelMeld
     // the end of a hand
     /// The hand if it is ready, otherwise nil.
-    case tenpai([RevealedTile]?)
-    case audit([TileKey])
+    case tenpai([KeyShare]?)
+    /// Cards that turned out not to be a tile, or one that is somewhere else too.
+    case spoiled([KeyShare])
+    /// The seed of all keys, see ``SeatKeys``.
+    case audit(seed: Data)
     case ready
 }
 

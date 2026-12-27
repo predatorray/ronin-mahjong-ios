@@ -66,7 +66,7 @@ public struct TableState: Equatable, Sendable {
     /// Number of the hand, counted from the start of the game.
     public var hand: Int
     public var step: HandStep
-    /// 0...4 while the wall is being shuffled, otherwise nil.
+    /// How many have had their turn while the wall is being shuffled, and then locked; otherwise nil.
     public var shuffled: Int?
     /// 0 = east.
     public var roundWind: Int
@@ -209,6 +209,8 @@ public struct HandResult: Equatable, Sendable {
     public var wins: [Win]
     public var tenpai: [Tenpai]
     public var nagashi: [Int]
+    /// Who has changed the deck, and pays a penalty for it.
+    public var culprit: Int?
     public var deltas: [Int]
     public var scoresAfter: [Int]
     public var doraIndicators: [TileID]

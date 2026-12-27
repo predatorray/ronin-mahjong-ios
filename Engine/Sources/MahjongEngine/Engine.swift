@@ -86,18 +86,16 @@ final class EngineCore {
     private let store: GameStore
     private let finder: any RoomFinder
     private let model: ModelQueue
-    private let cryptography: Cryptography
     private let patience: Duration
     private let publish: (EngineUpdate) -> Void
 
     init(
-        store: GameStore, finder: any RoomFinder, model: any LanguageModel, cryptography: Cryptography = .strong,
+        store: GameStore, finder: any RoomFinder, model: any LanguageModel,
         patience: Duration = .seconds(10), publish: @escaping (EngineUpdate) -> Void
     ) {
         self.store = store
         self.finder = finder
         self.model = ModelQueue(model: model)
-        self.cryptography = cryptography
         self.patience = patience
         self.publish = publish
         changed()
@@ -109,7 +107,7 @@ final class EngineCore {
             self.settings = settings
             session?.settings = settings
             paused?.settings = settings
-        case .local: open { Session(settings: $0, model: model, cryptography: cryptography) }
+        case .local: open { Session(settings: $0, model: model) }
         case .host: openRoom(RoomCode.random(), isHost: true)
         case .join(let room): openRoom(room, isHost: false)
         case .resume: resume()
@@ -152,8 +150,7 @@ final class EngineCore {
     private func openRoom(_ code: String, isHost: Bool) {
         open {
             Session(
-                settings: $0, model: model, code: code, isHost: isHost, finder: finder, cryptography: cryptography,
-                patience: patience)
+                settings: $0, model: model, code: code, isHost: isHost, finder: finder, patience: patience)
         }
     }
 

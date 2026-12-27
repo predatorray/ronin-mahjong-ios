@@ -35,6 +35,15 @@ extension GameState {
             outcome.draw = reason
             if reason == .exhaustive { settleDraw(hand, &outcome) }
         }
+        if let culprit = hand.culprit {
+            // as much as others would have paid for a mangan
+            outcome.culprit = culprit
+            let penalty = Payment(basePoints: 2000, winnerIsDealer: culprit == hand.dealer, isTsumo: true)
+            for seat in GameState.seats where seat != culprit {
+                outcome.deltas[seat] += seat == hand.dealer ? penalty.fromDealer : penalty.fromOthers
+            }
+            outcome.deltas[culprit] -= penalty.total
+        }
         for seat in GameState.seats { scores[seat] += outcome.deltas[seat] }
         outcome.scores = scores
         outcome.uraIndicators = audited ? hand.uraIndicators : []

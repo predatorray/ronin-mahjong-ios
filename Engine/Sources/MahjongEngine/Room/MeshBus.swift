@@ -65,11 +65,11 @@ final class GameLink: Transport, @unchecked Sendable {
 /// Takes the messages of an online game to its devices, which agree on their order.
 @EngineActor
 final class MeshBus: GameBus {
-    var receive: (GameMessage, String) -> Void = { _, _ in }
+    var receive: (GameEvent, String) -> Void = { _, _ in }
     /// Called when all players have been connected.
     var ready: () -> Void = {}
 
-    private let mesh: Mesh<GameMessage>
+    private let mesh: Mesh<GameEvent>
     private let me: String
     private var members: [PeerID: String] = [:]
     private var task: Task<Void, Never>?
@@ -83,15 +83,8 @@ final class MeshBus: GameBus {
         }
     }
 
-    func send(_ message: GameMessage, to peer: String?) {
-        let recipient = peer.map { peer in members.first { $0.value == peer }?.key }
-        Task { [mesh] in
-            switch recipient {
-            case nil: try? await mesh.send(message)
-            case .some(let recipient?): try? await mesh.send(message, to: recipient)
-            case .some(nil): break
-            }
-        }
+    func send(_ event: GameEvent) {
+        Task { [mesh] in try? await mesh.send(event) }
     }
 
     func close() {
@@ -99,7 +92,7 @@ final class MeshBus: GameBus {
         Task { [mesh] in await mesh.close() }
     }
 
-    private func handle(_ event: MeshEvent<GameMessage>) async {
+    private func handle(_ event: MeshEvent<GameEvent>) async {
         switch event {
         case .ready(let peers):
             for peer in peers { members[peer] = peer == mesh.localPeer ? me : await mesh.transportName(of: peer) }

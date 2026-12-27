@@ -25,24 +25,6 @@ public struct EngineSettings: Equatable, Sendable {
     }
 }
 
-/// How large the primes are that hide the tiles.
-struct Cryptography: Sendable {
-    var localBits: Int
-    var onlineBits: Int
-
-    /// Nobody can cheat on this device alone, so there it only has to be fast.
-    static let strong: Cryptography = {
-        #if DEBUG
-        // without optimization everything takes about 30 times as long
-        Cryptography(localBits: 32, onlineBits: 64)
-        #else
-        Cryptography(localBits: 64, onlineBits: 256)
-        #endif
-    }()
-    /// For tests.
-    static let fast = Cryptography(localBits: 16, onlineBits: 16)
-}
-
 /// One game from the lobby to the final standings, against bots on this device or in an online room.
 @EngineActor
 final class Session {
@@ -58,7 +40,6 @@ final class Session {
     var changed: () -> Void = {}
 
     private let model: ModelQueue
-    private let cryptography: Cryptography
     private var localLobby = Lobby()
     /// What the game on this device was opened with.
     private var opened: GameStart?
@@ -70,12 +51,11 @@ final class Session {
     private var lastCall = 0
 
     /// A new game on this device: the player and three bots.
-    init(settings: EngineSettings, model: ModelQueue, cryptography: Cryptography = .strong) {
+    init(settings: EngineSettings, model: ModelQueue) {
         self.settings = settings
         self.model = model
         room = nil
         me = "local"
-        self.cryptography = cryptography
         localLobby.rules = settings.rules
         localLobby.seats[0] = Player(controller: me, name: settings.name, avatar: settings.avatar, kind: .human)
         for (seat, avatar) in Lobby.avatars.filter({ $0 != settings.avatar }).prefix(3).enumerated() {
@@ -89,7 +69,6 @@ final class Session {
         self.model = model
         room = nil
         me = saved.state.host
-        cryptography = .strong
         open(saved.state, keys: saved.keys, over: LocalBus(peer: me))
         game!.resume()
     }
@@ -97,11 +76,10 @@ final class Session {
     /// An online room, which this player hosts or visits.
     init(
         settings: EngineSettings, model: ModelQueue, code: String, isHost: Bool, finder: any RoomFinder,
-        cryptography: Cryptography = .strong, patience: Duration
+        patience: Duration
     ) {
         self.settings = settings
         self.model = model
-        self.cryptography = cryptography
         let member = Room.Member(name: settings.name, avatar: settings.avatar, isHost: isHost)
         me = member.id
         var state = Room.RoomState()
@@ -200,8 +178,7 @@ final class Session {
 
     func start() {
         guard canStart else { return }
-        let start = GameStart(host: me, players: lobby.seats.map { $0! }, rules: lobby.rules,
-            primeBits: room == nil ? cryptography.localBits : cryptography.onlineBits)
+        let start = GameStart(host: me, players: lobby.seats.map { $0! }, rules: lobby.rules)
         if let room {
             room.update { $0.start = start }
         } else if let state = start.state {

@@ -40,7 +40,7 @@ final class TestApp {
     ) {
         settings.name = name
         core = EngineCore(
-            store: GameStore(file: storage), finder: finder, model: model, cryptography: .fast,
+            store: GameStore(file: storage), finder: finder, model: model,
             patience: .milliseconds(500)
         ) { [weak self] in self?.updates.append($0) }
         send(.configure(settings))
