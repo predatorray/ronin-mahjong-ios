@@ -77,17 +77,38 @@ struct TileKey: RawRepresentable, Codable, Equatable, Sendable {
     }
 
     /// The key that undoes what this one does.
-    var inverse: TileKey {
-        // X25519 fixes some bits of every key, so that it is a multiple of 8 between 2^254 and 2^255
+    var inverse: TileKey { TileKey.inverses(of: [self])[0] }
+
+    /// Inverting a number takes much longer than multiplying. So this only inverts the product of all, and
+    /// takes the others out of it one by one.
+    static func inverses(of keys: [TileKey]) -> [TileKey] {
+        let numbers = keys.map(\.number)
+        var products = [BigUInt(1)]
+        for number in numbers { products.append(products.last! * number % order) }
+        var rest = products.last!.inverse(order)!
+        var inverses = keys
+        for i in keys.indices.reversed() {
+            inverses[i] = TileKey(inverse: rest * products[i] % order)
+            rest = rest * numbers[i] % order
+        }
+        return inverses
+    }
+
+    /// What X25519 multiplies by, times 8.
+    private var number: BigUInt {
+        // it fixes some bits of every key, so that it is a multiple of 8 between 2^254 and 2^255
         var bytes = [UInt8](rawValue)
         bytes[0] &= 0xf8
         bytes[31] = bytes[31] & 0x7f | 0x40
-        let inverse = (BigUInt(Data(bytes.reversed())) * 8).inverse(TileKey.order)!
+        return BigUInt(Data(bytes.reversed())) * 8
+    }
+
+    private init(inverse: BigUInt) {
         // The opposite point has the same x-coordinate, so the opposite number does just as well. One of
         // the two is large enough. (Chances are 1 in 2^127 that the other one is too large.)
         let half = inverse.bitWidth == 252 ? inverse : TileKey.order - inverse
         let result = (half * 8).serialize()
-        return TileKey(rawValue: Data((Data(count: max(0, 32 - result.count)) + result).reversed()))
+        rawValue = Data((Data(count: max(0, 32 - result.count)) + result).reversed())
     }
 }
 
@@ -129,8 +150,9 @@ struct SeatKeys: Sendable {
     func hide(_ deck: [Card]) -> [Card] { concurrentMap(deck) { $0.multiplied(by: main) } }
 
     func lock(_ deck: [Card]) -> [Card] {
-        concurrentMap(Array(unhide(deck).enumerated())) { position, card in
-            card.multiplied(by: unlocking[position].inverse)
+        let locking = TileKey.inverses(of: unlocking)
+        return concurrentMap(Array(unhide(deck).enumerated())) { position, card in
+            card.multiplied(by: locking[position])
         }
     }
 

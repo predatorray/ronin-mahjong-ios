@@ -218,22 +218,29 @@ struct OnlineGameTests {
 
     /// Otherwise a host could tell them different things under different numbers.
     @Test func onlyDevicesWithTheSameGamePlayTogether() async throws {
-        let host = Stranger(network)
-        let guests = ["Anna", "Ben"].map { TestApp(name: $0, network: network) }
-        guests.forEach { $0.send(.join(room: host.room)) }
-        try await until("the guests") { host.others.count == 2 }
-        // the host does not play itself, so the guests can do without it
-        let players = (guests + guests).map { Player(controller: $0.session.me, name: "", avatar: "rin", kind: .human) }
-        try host.send(host.state(players, number: 1), to: guests[0].session.me)
-        try host.send(host.state(players, number: 2), to: guests[1].session.me)
-        try await until("the tables") { guests.allSatisfy { $0.snapshot?.screen == .table } }
-        try await Task.sleep(for: .seconds(2))
-        #expect(guests.allSatisfy { !$0.session.isGameConnected })
+        var tables: [(host: Stranger, guests: [TestApp], players: [Player])] = []
+        for numbers: [UInt8] in [[1, 2], [1, 1]] {
+            let host = Stranger(network)
+            let guests = ["Anna", "Ben"].map { TestApp(name: $0, network: network) }
+            guests.forEach { $0.send(.join(room: host.room)) }
+            try await until("the guests") { host.others.count == 2 }
+            // the host does not play itself, so the guests can do without it
+            let players = (guests + guests).map { Player(controller: $0.session.me, name: "", avatar: "rin", kind: .human) }
+            for (guest, number) in zip(guests, numbers) {
+                try host.send(host.state(players, number: number), to: guest.session.me)
+            }
+            tables.append((host, guests, players))
+        }
+        // by then the first table would have been connected too
+        try await until("the second table") { tables[1].guests.allSatisfy(\.session.isGameConnected) }
+        try await Task.sleep(for: .seconds(1))
+        let (host, guests, players) = tables[0]
+        #expect(guests.allSatisfy { $0.snapshot?.screen == .table && !$0.session.isGameConnected })
+
         try host.send(host.state(players, number: 2), to: guests[0].session.me)
-        try await until("the connection", within: .seconds(2)) { guests.allSatisfy(\.session.isGameConnected) }
         try await until("the deal") { guests.allSatisfy { $0.session.game!.state.hand?.isDealt == true } }
         #expect(guests.allSatisfy { $0.snapshot!.problem == nil })
-        guests.forEach { $0.send(.leave) }
+        for app in guests + tables[1].guests { app.send(.leave) }
     }
 
     @Test func whoDoesNotPlayCannotStopTheGame() async throws {
