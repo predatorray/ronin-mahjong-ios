@@ -38,8 +38,10 @@ struct JoinPanel: View {
             switch search {
             case .found(let rooms) where !rooms.isEmpty:
                 ScrollView {
-                    VStack(spacing: m(8)) { ForEach(rooms, content: row) }
+                    VStack(spacing: m(8)) { ForEach(rooms) { row($0) } }
                 }
+                // as high as the form next to it, however many rooms there are
+                .frame(idealHeight: m(120), maxHeight: .infinity)
             case .found: notice(t("home.nearbyHelp"))
             case .failed(.accessDenied): notice(t("error.accessDenied"), settings: true)
             case .failed(let problem): notice(problem.networkText(t) ?? t("error.network"))
