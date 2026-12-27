@@ -44,7 +44,7 @@ final class Session {
     /// What the game on this device was opened with.
     private var opened: GameStart?
     private var bus: MeshBus?
-    private var isGameConnected = false
+    private(set) var isGameConnected = false
     private var hasSeatedMe = false
     /// The ron on show and those that wait for their turn: several players can win on one discard.
     private var rons: [CallState] = []

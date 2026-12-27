@@ -224,14 +224,14 @@ struct OnlineGameTests {
         try await until("the guests") { host.others.count == 2 }
         // the host does not play itself, so the guests can do without it
         let players = (guests + guests).map { Player(controller: $0.session.me, name: "", avatar: "rin", kind: .human) }
-        let isDealt = { @EngineActor in guests.map { $0.session.game?.state.hand?.isDealt == true } }
         try host.send(host.state(players, number: 1), to: guests[0].session.me)
         try host.send(host.state(players, number: 2), to: guests[1].session.me)
         try await until("the tables") { guests.allSatisfy { $0.snapshot?.screen == .table } }
-        try await Task.sleep(for: .seconds(1))
-        #expect(isDealt() == [false, false])
+        try await Task.sleep(for: .seconds(2))
+        #expect(guests.allSatisfy { !$0.session.isGameConnected })
         try host.send(host.state(players, number: 2), to: guests[0].session.me)
-        try await until("the deal") { isDealt() == [true, true] }
+        try await until("the connection", within: .seconds(2)) { guests.allSatisfy(\.session.isGameConnected) }
+        try await until("the deal") { guests.allSatisfy { $0.session.game!.state.hand?.isDealt == true } }
         #expect(guests.allSatisfy { $0.snapshot!.problem == nil })
         guests.forEach { $0.send(.leave) }
     }
