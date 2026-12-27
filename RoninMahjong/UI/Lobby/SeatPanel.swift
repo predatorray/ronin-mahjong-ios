@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// Who sits here? A friend who still has to come, a bot or an AI agent. For the host.

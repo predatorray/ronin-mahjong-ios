@@ -62,31 +62,31 @@
       }
     },
     "NSLocalNetworkUsageDescription": {
-      "comment": "Asked when an online game starts",
+      "comment": "Asked when the player hosts a room or looks for one",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Players on the same Wi-Fi connect directly to each other."
+            "value": "Finds rooms nearby and connects you with the other players."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じ Wi-Fi のプレイヤー同士が直接接続するために使用します。"
+            "value": "近くのルームを見つけて、ほかのプレイヤーと接続するために使用します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于让同一 Wi-Fi 下的玩家直接互相连接。"
+            "value": "用于查找附近的房间，并与其他玩家连接。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用於讓同一 Wi-Fi 下的玩家直接互相連線。"
+            "value": "用於尋找附近的房間，並與其他玩家連線。"
           }
         }
       }

@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// Decides what is on the screen: splash, home, connecting, lobby or table, and the panel over it.
@@ -39,13 +40,9 @@ struct RootView: View {
 
     private func content(_ size: CGSize, _ safe: EdgeInsets) -> some View {
         ZStack {
-            EngineView(host: model.engine)
-                .frame(width: 1, height: 1)
-                .opacity(0.02)
-                .accessibilityHidden(true)
             screen
             panel
-            if model.connectError != nil { unreachable }
+            problem
         }
         .frame(width: size.width, height: size.height)
         .environment(\.metrics, Metrics(size: size, safe: safe))
@@ -63,7 +60,7 @@ struct RootView: View {
         } else if let snapshot = model.snapshot {
             switch snapshot.screen {
             case .connecting:
-                ConnectingView(model: model, room: snapshot.room ?? "").transition(.opacity)
+                connecting(snapshot).transition(.opacity)
             case .lobby:
                 LobbyView(model: model, snapshot: snapshot).transition(.opacity)
             case .table:
@@ -85,17 +82,39 @@ struct RootView: View {
         }
     }
 
-    private var unreachable: some View {
+    /// Why the player cannot be in a room.
+    @ViewBuilder
+    private var problem: some View {
         let t = model.localizer
-        let taken = model.connectError?.contains("is taken") ?? false
-        return QuestionPanel(
-            title: t("error.connectTitle"), text: t(taken ? "error.taken" : "error.connectText"),
-            answers: [
-                .init(title: t("common.back"), candy: .milk) { model.leave() },
-                .init(title: t("common.retry"), candy: .pink) { model.reconnect() },
-            ],
-            close: { model.leave() })
-            .zIndex(2)
+        if let problem = model.snapshot?.problem, problem.isFinal, let key = roomText(problem) {
+            QuestionPanel(
+                title: t("error.roomTitle"), text: t(key),
+                answers: [.init(title: t("final.home"), candy: .pink) { model.leave() }],
+                close: { model.leave() })
+                .zIndex(2)
+        }
+    }
+
+    private func roomText(_ problem: RoomProblem) -> String? {
+        switch problem {
+        case .alreadyStarted: return "error.alreadyStarted"
+        case .removed: return "error.removed"
+        case .otherVersion: return "error.otherVersion"
+        case .tampered: return "error.tampered"
+        case .notFound, .full, .accessDenied, .unavailable: return nil
+        }
+    }
+
+    private func connecting(_ snapshot: Snapshot) -> some View {
+        let t = model.localizer
+        var hint: String?
+        switch snapshot.problem {
+        case .notFound: hint = t("error.notFound")
+        case .full: hint = t("error.full")
+        default: hint = snapshot.problem?.networkText(t).map { t("error.network") + "\n" + $0 }
+        }
+        return ConnectingView(
+            model: model, text: t("app.connecting", ["code": (snapshot.room ?? "").uppercased()]), hint: hint, cancel: model.leave)
     }
 }
 
@@ -170,10 +189,13 @@ struct PanelSwitch: View {
     }
 }
 
-/// Waiting for the first contact with a room.
+/// Waiting for the first contact with a room, or for a free seat.
 struct ConnectingView: View {
     @Bindable var model: AppModel
-    var room: String
+    var text: String
+    /// What may be wrong when it takes long.
+    var hint: String?
+    var cancel: () -> Void
     @Environment(\.metrics) private var m
     @Environment(\.localizer) private var t
 
@@ -184,21 +206,25 @@ struct ConnectingView: View {
                 Portrait(character: model.character, face: .wink, size: m(120))
                 HStack(spacing: m(10)) {
                     ProgressView().tint(.rose)
-                    Text(t("app.connecting", ["code": room.uppercased()])).font(.cute(m(17), .heavy)).foregroundStyle(Color.plum)
+                    Text(text).font(.cute(m(17), .heavy)).foregroundStyle(Color.plum)
                 }
                 .padding(.horizontal, m(20))
                 .padding(.vertical, m(10))
                 .background(Capsule().fill(Color.cream))
-                CandyButton(title: t("common.cancel"), candy: .milk, size: 15) { model.leave() }
+                if let hint {
+                    Text(hint)
+                        .font(.cute(m(13), .semibold))
+                        .foregroundStyle(Color.plum)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: m(420))
+                        .padding(.horizontal, m(18))
+                        .padding(.vertical, m(10))
+                        .background(RoundedRectangle(cornerRadius: m(18), style: .continuous).fill(.white.opacity(0.85)))
+                }
+                CandyButton(title: t("common.cancel"), candy: .milk, size: 15, action: cancel)
             }
         }
         .frame(width: m.size.width, height: m.size.height)
     }
-}
-
-/// The web view of the engine; it has to be in the window to keep running at full speed.
-private struct EngineView: UIViewRepresentable {
-    var host: EngineHost
-    func makeUIView(context: Context) -> UIView { host.webView }
-    func updateUIView(_ view: UIView, context: Context) {}
 }

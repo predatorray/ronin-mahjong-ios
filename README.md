@@ -7,7 +7,7 @@
 </div>
 
 <p align="center">
-  <i>The app version of <a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a>. It speaks the same protocol as the web version,<br>so friends in the app and friends in a browser can sit at the same table.</i>
+  <i>The app version of <a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a>. Its rooms are separate from those of the web version:<br>everybody at the table needs the app.</i>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 <table>
   <tr>
     <td width="50%" align="center"><img src="docs/en/table.webp" alt="The table, with riichi on offer"><br><sub>The table, with riichi on offer</sub></td>
-    <td width="50%" align="center"><img src="docs/en/room.webp" alt="Online room with a QR code for the open seat"><br><sub>Online room with a QR code for the open seat</sub></td>
+    <td width="50%" align="center"><img src="docs/en/room.webp" alt="Room with a QR code for the open seat"><br><sub>Room with a QR code for the open seat</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><img src="docs/en/characters.webp" alt="Choosing a character"><br><sub>Choosing a character</sub></td>
@@ -50,9 +50,8 @@
 ## Features
 
 * **Play with anyone:** four humans, or any mix of humans and rule-based bots (easy / normal / hard).
-  Friends join from the app or from any browser.
-* **No game server.** Players talk to each other directly. The only servers involved are a PeerJS
-  signalling server and an optional TURN server.
+* **No server and no internet.** The devices find each other nearby, in the same network or by direct
+  Wi-Fi, and talk only to each other.
 * **Nobody deals.** The wall is shuffled and dealt with encryption that every player takes part in, and
   each hand is audited when it ends.
 * **Common online rules** (Tenhou / Mahjong Soul style), the same as in the web version. See its
@@ -68,7 +67,7 @@
   page or in Settings.
 * **AI agents** that run on the device itself, with Apple Intelligence. See [below](#ai-agents).
 
-AI agents that need an API key are left out. One that a browser host has seated still plays.
+AI agents that need an API key are left out.
 
 ## Run it on your Mac
 
@@ -80,13 +79,13 @@ You need macOS 14 or later, on Apple silicon or Intel. Xcode and an Apple ID are
 4. Go to **System Settings → Privacy & Security**, scroll down to **Security** and click **Open
    Anyway**. The button is there for about an hour after you tried to open the app.
 
-After that it opens like any other app. To build it yourself, open the project in Xcode as described
-below and choose **My Mac (Mac Catalyst)** as the destination.
+After that it opens like any other app. To build the app yourself, open the project in Xcode as
+described below and choose **My Mac (Mac Catalyst)** as the destination.
 
 ## Run it on your iPhone
 
 The app is not on the App Store. You need a Mac with Xcode 16 or later (it has to support the iOS
-version on your phone) and an Apple ID. A paid developer account is not needed.
+version on your phone) and an Apple ID. A free one is enough, also for playing with others.
 
 1. Open `RoninMahjong.xcodeproj`.
 2. Select the project, then the **RoninMahjong** target, then **Signing & Capabilities**, and choose
@@ -102,11 +101,10 @@ With a free Apple ID the app stops opening after 7 days. Run it from Xcode again
 ## How to play
 
 * **Play vs bots:** seats you with three bots. Pick the game length and bot strength, then start.
-* **Host a room:** creates a room. A friend next to you scans the QR code on the open seat; tap it to
-  make it larger. Friends elsewhere get the invite link or the room code. The host can fill empty
-  seats with bots.
-* **Join a room:** open an invite link, scan the host's QR code with the iPhone camera or in the app,
-  or type the room code.
+* **Host a room:** creates a room that everybody nearby can see. The open seat also shows a QR code; tap
+  it to make it larger. The host can fill empty seats with bots.
+* **Join a room:** tap one of the rooms nearby. You can also scan the host's QR code with the iPhone
+  camera or in the app, open an invite link, or type the room code.
 
 Tap the name plate on the home page to change your name or character. In a room, the host taps a seat to
 choose a friend, a bot or an AI agent for it.
@@ -120,62 +118,64 @@ as the host, also in **Play vs bots**, and choose **AI agent**.
   the app does not show the option.
 * If Apple Intelligence is turned off, the seat tells you so. Turn it on in the system settings. The
   model may have to be downloaded first.
-* In an online room the host's device does the thinking. Guests do not need Apple Intelligence.
+* In a room with others the host's device does the thinking. Guests do not need Apple Intelligence.
 * If the model does not answer, or not in time, a hard bot makes the move.
 
-### Online games
+### Rooms
 
-* Invite links and QR codes (`roninmahjong://room/…`) open the app and go straight to the room, so
-  they need the app. Friends in a browser enter the room code instead. Where a chat app does not let
-  you tap the link, copy the message and use **Paste** under **Join a room**.
-* The first online game asks for access to the local network. Allow it: without it, players on the
-  same Wi-Fi may fail to connect to each other.
+* Everybody has to be nearby with Wi-Fi turned on. It works best in the same network. Without one, or
+  in a guest network that keeps devices apart, Apple devices can also connect by direct Wi-Fi.
+* When the system asks for access to the local network, allow it. The app cannot find anybody without
+  it. You can change that later in the system settings under **Privacy & Security → Local Network**.
+* Everybody nearby who has the app can see an open room and join it. The host can take a seat away
+  again before the game starts.
+* Invite links and QR codes (`roninmahjong://room/…`) open the app and go straight to the room. Where a
+  chat app does not let you tap the link, copy the message and use **Paste** under **Join a room**.
 * The host's phone runs the bots, so it has to stay in the app. If the host switches to another app
   for more than a few seconds, the game waits and goes on when they come back. Guests can leave and
   return in the same way.
-* Players find each other through the free PeerJS cloud, as in the browser. Your own PeerJS and TURN
-  servers can be entered in **Settings → Network**. Everybody in a room needs the same signalling
-  server, and it has to support TLS.
+* When a player does not come back, the host can tap **Offline** under their portrait and let a bot
+  take over. The current hand is aborted then, because it cannot go on without that player's keys.
+* A game with others cannot be continued once the app was closed. A game against bots can.
 
 ## How it works
 
-The rules, the bots and the network code are the ones of the web version, unchanged, in `core/vendor`.
-Every player in a game replays the same log of encrypted events and has to arrive at the same table,
-which a second implementation in Swift would put at risk. The app runs them in a hidden web view,
-which is also where WebRTC comes from. Everything you see is native SwiftUI.
+The app has two parts: the screens in SwiftUI, and the engine in `Engine`, a Swift package with the
+rules, the bots and the rooms. The app sends the engine commands and shows the snapshots of the
+table that it gets back (`Engine.swift`, `Snapshot.swift`).
+
+There is no dealer to trust, so all players deal together. Every seat encrypts and shuffles the wall in
+turn, and a tile can only be read with the keys of all four. The others give out their keys for the
+tiles you draw, but only you have the last one. When a hand is over, everybody publishes their keys, and
+every device goes through the hand again. If somebody has swapped or doubled a tile, or given out a
+wrong key, all devices find out who, and that player pays a penalty. The encryption is based on
+[Curve25519](https://en.wikipedia.org/wiki/Curve25519) (`TileCipher.swift`).
+
+There is no referee either. Each device keeps the whole state of the game and checks every move against
+the rules. For that, all of them have to see the same events in the same order. The players agree on it
+with the Raft algorithm, and notice if one of them tells the others different things. That is what
+[swift-dandelion-mesh](https://github.com/predatorray/swift-dandelion-mesh) does. It also connects the
+devices, with Bonjour and Apple's Network framework.
+
+This protects the game from one cheating player. It has limits:
+
+* Two players who work together can tell each other their tiles, like at a real table.
+* The host's device plays the bots and AI agents, so a host with a modified app could see their tiles.
+* Nobody can force a modified app to go on. It can hold up a game by not sending its keys.
 
 For an AI agent the engine works out which moves make sense and describes them to the model as a numbered
-list (`core/src/agentPrompt.ts`). `AgentModel.swift` puts the question to Apple's
+list (`AgentPrompt.swift`). `AgentModel.swift` puts the question to Apple's
 [Foundation Models](https://developer.apple.com/documentation/foundationmodels) framework, which can only
 answer with one of the numbers. Xcode 26 or later is needed to build this part; Xcode 16 leaves it out.
 
-Swift sends commands (`core/src/bridge.ts`, `EngineMessages.swift`) and gets back snapshots of the
-table (`core/src/snapshot.ts`, `Snapshot.swift`). When you change one side, change the other. The
-protocol and its limits are described in the web version's
-[PROTOCOL.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/PROTOCOL.md).
-
 ## Development
 
-The built engine is part of the repository, so Xcode alone is enough unless you change `core`.
+Xcode loads the packages by itself when you open the project. The engine has tests, which play whole
+games, also with several devices over a simulated network. They need no iOS simulator and also run on
+Linux:
 
 ```bash
-cd core
-npm install
-npm test
-npm run build
-```
-
-To take over changes from a checkout of the web version next to this one:
-
-```bash
-npm run sync -- ../../ronin-mahjong
-```
-
-To play the built engine against the web version in Chromium, which needs Playwright and a checkout
-of the web version after `npm ci && npx vite build`:
-
-```bash
-node e2e/interop.mjs ../../ronin-mahjong
+swift test --package-path Engine
 ```
 
 ### Project layout
@@ -184,10 +184,9 @@ node e2e/interop.mjs ../../ronin-mahjong
 |------|------|
 | `RoninMahjong/UI` | The screens, in SwiftUI. The tiles on the table are Core Animation layers. |
 | `RoninMahjong/App` | App state, settings, characters, sound and vibration |
-| `RoninMahjong/Engine` | Runs the game engine and translates its messages |
 | `RoninMahjong/Localization` | All texts, one file for each language |
-| `RoninMahjong/Resources` | Art, voices, sounds, music, and the built engine |
-| `core` | The engine: TypeScript, built into `Resources/Engine/ronin-core.html` |
+| `RoninMahjong/Resources` | Art, voices, sounds and music |
+| `Engine` | The game engine, a Swift package: rules, bots, AI agents, the encrypted deal and the rooms |
 | `tools/assets` | Scripts that made the art, sounds and music |
 
 ## Credits

@@ -1,0 +1,41 @@
+{
+  "originHash" : "30c41acb6dcc287df13ac64b0655b692a61a6970ca919e5c0245b85f99a505b5",
+  "pins" : [
+    {
+      "identity" : "bigint",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/attaswift/BigInt.git",
+      "state" : {
+        "revision" : "63feef7820abb1a8fb08587d7da56bb0b7db8751",
+        "version" : "6.0.1"
+      }
+    },
+    {
+      "identity" : "swift-asn1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-asn1.git",
+      "state" : {
+        "revision" : "298eca20ac3bff311aea140d21ee221f1cc04460",
+        "version" : "1.8.1"
+      }
+    },
+    {
+      "identity" : "swift-crypto",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-crypto.git",
+      "state" : {
+        "revision" : "da9d28d69ebe3894b18376c8f2395c2f37b8448f",
+        "version" : "4.5.2"
+      }
+    },
+    {
+      "identity" : "swift-dandelion-mesh",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/predatorray/swift-dandelion-mesh",
+      "state" : {
+        "revision" : "df476990848da26ceb19f7b71ef11817ccd151e7"
+      }
+    }
+  ],
+  "version" : 3
+}
