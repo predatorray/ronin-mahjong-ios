@@ -5,7 +5,7 @@
 </div>
 
 <p align="center">
-  <i><a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a> 的 App 版，與網頁版使用相同的協定，<br>用 App 的朋友和用瀏覽器的朋友可以坐在同一桌。</i>
+  <i><a href="https://github.com/predatorray/ronin-mahjong">Ronin Mahjong</a> 的 App 版。它的房間與網頁版互不相通，<br>同桌的每位玩家都需要安裝 App。</i>
 </p>
 
 <p align="center">
@@ -47,8 +47,8 @@
 
 ## 特色
 
-* **想和誰玩都行**：可以四人連線，也可以讓真人和規則機器人（簡單／普通／困難）任意混搭。好友用 App 或任意瀏覽器都能加入。
-* **沒有遊戲伺服器**：玩家之間直接通訊，只需要一個 PeerJS 訊號伺服器，以及可選的 TURN 伺服器。
+* **想和誰玩都行**：可以四人連線，也可以讓真人和規則機器人（簡單／普通／困難）任意混搭。
+* **沒有遊戲伺服器**：玩家透過 Game Center 找到彼此，之後裝置之間直接通訊。沒有任何伺服器知道牌面或負責計分。
 * **沒有發牌人**：洗牌和發牌都經過加密，由所有玩家共同完成，每局結束後還會進行審計。
 * **主流線上規則**（天鳳／雀魂風格）：與網頁版完全一致，詳見網頁版的 [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md)（英文）。
 * **八位原創動漫風格角色**：你選擇的角色會在主介面迎接你，點一下還會回應。每位角色都有會變換的表情和專屬日語語音，重要的宣言會播放特寫動畫。
@@ -58,7 +58,7 @@
 * **支援 English、简体中文、繁體中文和日本語**：預設跟隨系統語言，可在主介面或設定中切換。
 * **AI 代理**：借助 Apple Intelligence，直接在裝置上執行。[詳見下文](#ai-代理)。
 
-本版本去掉了需要 API 金鑰的 AI 代理。如果瀏覽器房主安排了 AI 代理入座，它仍可照常參與對局。
+本版本去掉了需要 API 金鑰的 AI 代理。
 
 ## 在 Mac 上執行
 
@@ -69,19 +69,28 @@
 3. 打開 App。由於 App 沒有經過 Apple 公證，macOS 會阻止它打開，關閉提示即可。
 4. 前往 **系統設定 → 隱私權與安全性**，向下捲動到 **安全性**，點一下 **強制打開**。這個按鈕只在嘗試打開 App 後的約一小時內顯示。
 
-之後就可以像其他 App 一樣直接打開。如果想自己建置，請按下文用 Xcode 開啟專案，並選擇 **My Mac (Mac Catalyst)** 作為執行目標。
+之後就可以像其他 App 一樣直接打開。下載版可以與機器人和 AI 代理對局，但不能連線對局：Apple 只允許用付費開發者帳號簽署的 App 使用 Game Center。如果想自己建置，請按下文用 Xcode 開啟專案，並選擇 **My Mac (Mac Catalyst)** 作為執行目標。
 
 ## 在 iPhone 上執行
 
-本 App 沒有上架 App Store。你需要一台裝有 Xcode 16 或更高版本的 Mac（該版本必須支援手機上的 iOS 版本）和一個 Apple ID，不需要付費開發者帳號。
+本 App 沒有上架 App Store。你需要一台裝有 Xcode 16 或更高版本的 Mac（該版本必須支援手機上的 iOS 版本）和一個 Apple ID。連線對局還需要[付費開發者帳號](#連線對局需要開發者帳號)。
 
 1. 開啟 `RoninMahjong.xcodeproj`。
-2. 依次選擇專案、**RoninMahjong** 目標、**Signing & Capabilities**，然後選擇你的 **Team**。如果 Xcode 提示 Bundle Identifier 已被佔用，請改成你自己的。
+2. 依次選擇專案、**RoninMahjong** 目標、**Signing & Capabilities**，然後選擇你的 **Team**。如果 Xcode 提示 Bundle Identifier 已被佔用，請改成你自己的。如果使用免費 Apple ID，還要從功能列表中刪除 **Game Center**，否則 Xcode 無法為 App 簽署。
 3. 連接 iPhone，並在 scheme 旁邊把它選為執行目標。
 4. 在手機上開啟 **設定 → 隱私權與安全性 → 開發者模式**。手機連接過 Xcode 之後才會出現這個開關。
 5. 點一下 **Run**（⌘R）。如果手機尚未信任該 App，請在 **設定 → 一般 → VPN 與裝置管理** 中允許。
 
 使用免費 Apple ID 時，App 在 7 天後將無法開啟，用 Xcode 重新執行一次即可續期。
+
+### 連線對局需要開發者帳號
+
+Game Center 只為它認識的 App 服務：
+
+1. 加入 [Apple Developer Program](https://developer.apple.com/programs/)，並在 Xcode 中選擇對應的 Team。
+2. 在 [App Store Connect](https://appstoreconnect.apple.com) 中用與 Xcode 相同的 Bundle Identifier 建立 App，並為它開啟 Game Center。
+
+只有 Bundle Identifier 相同的 App 才能進入同一個房間，所以請把你建置的 App 分發給好友，例如透過 TestFlight。
 
 ## 怎麼玩
 
@@ -102,40 +111,29 @@ AI 代理是由裝置上的 Apple 語言模型決定出牌的角色。房主點�
 
 ### 連線須知
 
-* 邀請連結和 QR Code（`roninmahjong://room/…`）會開啟 App 並直接進入房間，因此好友需要先安裝 App。使用瀏覽器的好友請輸入房號。如果聊天軟體裡的連結無法點擊，可以複製整則訊息，再到 **加入房間** 中點 **貼上**。
-* 首次連線時，系統會請求取用區域網路，請選擇允許，否則同一 Wi-Fi 下的玩家可能無法互相連線。
+* 每位玩家都需要登入 Game Center。建立或加入房間時，App 會提示登入。
+* 邀請連結和 QR Code（`roninmahjong://room/…`）會開啟 App 並直接進入房間。如果聊天軟體裡的連結無法點擊，可以複製整則訊息，再到 **加入房間** 中點 **貼上**。
+* 如果系統請求取用區域網路，請選擇允許，這樣同一 Wi-Fi 下的玩家可以直接互相連線。
 * 機器人在房主的手機上執行，因此房主需要停留在 App 內。如果房主切換到其他 App 超過幾秒，對局會暫停，等房主回來後繼續。其他玩家也可以這樣離開再回來。
-* 與網頁版一樣，玩家預設透過免費的 PeerJS 雲服務互相發現。你也可以在 **設定 → 網路** 中填寫自己的 PeerJS 和 TURN 伺服器。同一房間的所有人必須使用相同的訊號伺服器，且該伺服器需支援 TLS。
+* 如果有玩家沒有回來，房主可以點一下對方頭像下的 **已斷線**，讓機器人接手。目前這一局會中止，因為缺少該玩家的金鑰就無法繼續。
+* App 關閉後，連線對局無法繼續。與機器人的對局可以繼續。
 
 ## 工作原理
 
-規則、機器人和網路程式碼都原樣取自網頁版，位於 `core/vendor`。對局中的每位玩家都會重放同一份加密事件日誌，並且必須得到完全相同的牌桌狀態；如果用 Swift 重寫一遍，就可能出現偏差。App 在一個隱藏的網頁元件中執行這些程式碼，WebRTC 也由它提供。你看到的所有介面都是原生 SwiftUI。
+App 由兩部分組成：SwiftUI 介面，以及 `Engine` 中的引擎。引擎是一個 Swift 套件，包含規則、機器人和線上房間。介面向引擎傳送命令，並顯示引擎傳回的牌桌快照（`Engine.swift`、`Snapshot.swift`）。
 
-輪到 AI 代理時，引擎會先挑出合理的選擇，再以編號列表的形式向模型說明（`core/src/agentPrompt.ts`）。`AgentModel.swift` 把問題交給 Apple 的 [Foundation Models](https://developer.apple.com/documentation/foundationmodels) 框架，模型只能用其中一個編號作答。編譯這部分需要 Xcode 26 以上版本，用 Xcode 16 編譯時會自動略去。
+沒有可以信任的發牌人，所以由所有玩家一起發牌。每個座位依次加密並洗牌，只有湊齊四家的金鑰才能看到一張牌。你摸牌時，其他玩家只會把這張牌的金鑰傳給你。每局結束後，所有人公開自己的金鑰，每台裝置都會檢查是否有人換過牌。加密部分來自 [swift-mental-poker-toolkit](https://github.com/predatorray/swift-mental-poker-toolkit)。
 
-Swift 傳送命令（`core/src/bridge.ts`、`EngineMessages.swift`），並收到牌桌快照（`core/src/snapshot.ts`、`Snapshot.swift`）。修改其中一側時，另一側也要同步修改。協定細節和已知限制見網頁版的 [PROTOCOL.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/PROTOCOL.md)（英文）。
+也沒有裁判。每台裝置都保存完整的對局狀態，並按規則檢查每一步。為此，所有裝置必須以相同的順序看到相同的事件。玩家之間透過 Game Center 建立的連線，用 Raft 演算法就順序達成一致，這由 [swift-dandelion-mesh](https://github.com/predatorray/swift-dandelion-mesh) 完成。
+
+輪到 AI 代理時，引擎會先挑出合理的選擇，再以編號列表的形式向模型說明（`AgentPrompt.swift`）。`AgentModel.swift` 把問題交給 Apple 的 [Foundation Models](https://developer.apple.com/documentation/foundationmodels) 框架，模型只能用其中一個編號作答。編譯這部分需要 Xcode 26 以上版本，用 Xcode 16 編譯時會自動略去。
 
 ## 開發
 
-儲存庫中已包含建置好的引擎，只要不修改 `core`，有 Xcode 就夠了。
+開啟專案後，Xcode 會自動下載所需的套件。引擎帶有測試，會打完整場對局，包括在模擬網路上的連線對局。測試不需要模擬器或 Game Center，在 Linux 上也能執行：
 
 ```bash
-cd core
-npm install
-npm test
-npm run build
-```
-
-從旁邊的網頁版儲存庫同步改動：
-
-```bash
-npm run sync -- ../../ronin-mahjong
-```
-
-在 Chromium 中讓建置好的引擎與網頁版對局。這需要 Playwright，以及執行過 `npm ci && npx vite build` 的網頁版儲存庫：
-
-```bash
-node e2e/interop.mjs ../../ronin-mahjong
+swift test --package-path Engine
 ```
 
 ### 專案結構
@@ -143,11 +141,10 @@ node e2e/interop.mjs ../../ronin-mahjong
 | 路徑 | 內容 |
 |------|------|
 | `RoninMahjong/UI` | SwiftUI 介面，牌桌上的牌由 Core Animation 圖層繪製 |
-| `RoninMahjong/App` | App 狀態、設定、角色、聲音和震動 |
-| `RoninMahjong/Engine` | 執行遊戲引擎並轉換訊息 |
+| `RoninMahjong/App` | App 狀態、設定、角色、Game Center 登入、聲音和震動 |
 | `RoninMahjong/Localization` | 全部文字，每種語言一個檔案 |
-| `RoninMahjong/Resources` | 圖片、語音、音效、音樂和建置好的引擎 |
-| `core` | 引擎：TypeScript，建置為 `Resources/Engine/ronin-core.html` |
+| `RoninMahjong/Resources` | 圖片、語音、音效和音樂 |
+| `Engine` | 遊戲引擎（Swift 套件）：規則、機器人、AI 代理、加密發牌和線上房間 |
 | `tools/assets` | 生成圖片、音效和音樂的腳本 |
 
 ## 致謝

@@ -39,7 +39,7 @@ struct JoinPanel: View {
                 }
             }
             CandyButton(title: t("home.join"), symbol: "arrow.right.circle.fill", candy: .sky, size: 18, wide: true, action: join)
-                .disabled(code.count < Invite.shortest)
+                .disabled(!Invite.isComplete(code))
         }
     }
 
@@ -66,7 +66,7 @@ struct JoinPanel: View {
     }
 
     private func join() {
-        guard code.count >= Invite.shortest else { return }
+        guard Invite.isComplete(code) else { return }
         typing = false
         model.join(code)
     }

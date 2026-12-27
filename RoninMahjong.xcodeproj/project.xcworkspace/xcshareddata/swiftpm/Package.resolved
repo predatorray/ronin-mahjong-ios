@@ -1,0 +1,49 @@
+{
+  "originHash" : "0f6f22c00343b5a420639ceefbad7d71aa0fb60818a1b10f8012e6f4e0cfcc41",
+  "pins" : [
+    {
+      "identity" : "bigint",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/attaswift/BigInt.git",
+      "state" : {
+        "revision" : "63feef7820abb1a8fb08587d7da56bb0b7db8751",
+        "version" : "6.0.1"
+      }
+    },
+    {
+      "identity" : "swift-asn1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-asn1.git",
+      "state" : {
+        "revision" : "298eca20ac3bff311aea140d21ee221f1cc04460",
+        "version" : "1.8.1"
+      }
+    },
+    {
+      "identity" : "swift-crypto",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-crypto.git",
+      "state" : {
+        "revision" : "da9d28d69ebe3894b18376c8f2395c2f37b8448f",
+        "version" : "4.5.2"
+      }
+    },
+    {
+      "identity" : "swift-dandelion-mesh",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/predatorray/swift-dandelion-mesh",
+      "state" : {
+        "revision" : "b7c85ae0e123a5ba9db087b26fdc8bcd3ca8ba12"
+      }
+    },
+    {
+      "identity" : "swift-mental-poker-toolkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/predatorray/swift-mental-poker-toolkit",
+      "state" : {
+        "revision" : "4b23db37b3e4ee8136162c224de150b6eaca37f2"
+      }
+    }
+  ],
+  "version" : 3
+}

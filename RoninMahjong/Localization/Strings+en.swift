@@ -20,17 +20,10 @@ extension Strings {
         "home.about": "About",
         // settings
         "settings.tabGameplay": "Gameplay",
-        "settings.tabNetwork": "Network",
         "settings.tileStyle": "Tile style",
         "settings.tileRegular": "Classic (ivory)",
         "settings.tileBlack": "Black",
         "settings.autoRiichi": "Auto-discard after riichi",
-        "settings.peerHost": "PeerJS host",
-        "settings.port": "Port",
-        "settings.path": "Path",
-        "settings.turnUrl": "TURN URL",
-        "settings.turnUser": "TURN username",
-        "settings.turnCredential": "TURN credential",
         // lobby
         "lobby.newGame": "New game",
         "lobby.room": "Room {code}",
@@ -73,6 +66,7 @@ extension Strings {
         "level.hard": "Hard",
         // app
         "app.connecting": "Connecting to room {code}…",
+        "app.signingIn": "Signing in to Game Center…",
         // table
         "table.round": "{wind} {n}",
         "table.shuffling": "Shuffling fairly… {n}/4",
@@ -141,7 +135,8 @@ extension Strings {
         "draw.suucha": "Abortive draw: four riichi (suucha riichi)",
         "draw.suukaikan": "Abortive draw: four kans (suukaikan)",
         "draw.sanchahou": "Abortive draw: triple ron (sanchahou)",
-        "draw.aborted": "Hand aborted",
+        "draw.replaced": "Hand aborted: a bot has taken over",
+        "draw.tampered": "Hand aborted: somebody has tampered with the tiles",
         // final
         "final.title": "Game over",
         "final.points": "{n} points",
@@ -258,12 +253,8 @@ extension Strings {
         "settings.effects": "Sound effects",
         "settings.haptics": "Vibration",
         "settings.soundHelp": "Sounds follow the silent switch of your iPhone.",
-        "settings.networkHelp": "Players find each other through a PeerJS signalling server (the free PeerJS cloud, unless you enter your own, which has to support TLS) and then talk directly over WebRTC. Everyone in a room needs the same server. Add a TURN server if players are behind strict firewalls.",
-        "settings.networkReset": "Reset to default",
-        "settings.optional": "optional",
         // about
         "about.text": "Japanese riichi mahjong with a fair deal and no game server. In an online room the players shuffle the wall together with mental-poker cryptography, so nobody, not even the host, can see or stack the tiles.",
-        "about.cross": "Works together with the web version: friends can join from any browser.",
         "about.credits": "Tile artwork by FluffyStuff. Music by Kistol, Tozan, t-man95, Tsorthan Grove and manuke. (CC0)",
         "about.version": "Version {v}",
         // lobby
@@ -296,10 +287,18 @@ extension Strings {
         "result.next": "Next hand",
         "result.nextWinner": "Next winner",
         "result.seeFinal": "Final result",
+        // gameCenter
+        "gameCenter.title": "Game Center",
+        "gameCenter.signedOut": "Game Center connects the players of an online room. Sign in under Game Center in the Settings app, then try again.",
+        "gameCenter.restricted": "This Game Center account may not play with others. That can be changed under Screen Time in the Settings app.",
+        "gameCenter.other": "Online games are not possible right now, because Game Center can't be used: {reason}",
         // error
-        "error.connectTitle": "Can't reach the room",
-        "error.connectText": "Check the room code and your internet connection. The host has to have the room open.",
-        "error.taken": "This room is still open on another device or was closed a moment ago. Try again in a minute.",
+        "error.notFound": "Nobody is there yet. Check the room code and your internet connection. The host has to have the room open.",
+        "error.network": "Game Center can't be reached",
+        "error.roomTitle": "You are not in this room",
+        "error.alreadyStarted": "The game has started without you. Ask the host to open a new room.",
+        "error.removed": "The host has given your seat to somebody else or to a bot.",
+        "error.otherVersion": "You and the host have different versions of the app. Update it on both devices to play together.",
         // result
         "result.noten": "Noten",
         // table

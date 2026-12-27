@@ -16,6 +16,14 @@ env:
   VERSION: ${{ inputs.version }}
 
 jobs:
+  engine:
+    name: Engine
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: swift test --package-path Engine
+
   ios:
     name: iOS
     runs-on: macos-26
@@ -38,7 +46,9 @@ jobs:
       - name: Build
         run: |
           xcodebuild -version
-          settings=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-)
+          # Apple allows Game Center only for apps signed by a developer account. macOS does not open
+          # this one with the entitlement, so it goes without and has no online games.
+          settings=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS=)
           if [ -n "$VERSION" ]; then
             settings+=("MARKETING_VERSION=$VERSION" "CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER")
           fi

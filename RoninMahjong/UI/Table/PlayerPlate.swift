@@ -1,3 +1,4 @@
+import MahjongEngine
 import SwiftUI
 
 /// A player at the table: portrait, name, riichi and connection.

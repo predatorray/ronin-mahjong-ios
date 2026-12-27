@@ -1,22 +1,19 @@
 import Foundation
+import MahjongEngine
 
 /// The link that invites to a room. It opens the app, which then joins. Rooms pass it on through the
 /// share sheet and as a QR code.
 ///
 /// The scheme is registered in Info.plist. An https link would need the Associated Domains
-/// entitlement, which Apple gives only to paid developer accounts.
+/// entitlement and a website that names the app.
 enum Invite {
     static let scheme = "roninmahjong"
-    /// The shortest code a room can have.
-    static let shortest = 3
 
     static func link(_ room: String) -> URL { URL(string: "\(scheme)://room/\(room)")! }
 
-    /// The room that a link or a scanned QR code leads to: one of the app or of the web version.
-    /// nil for anything else.
+    /// The room that a link or a scanned QR code leads to. nil for anything else.
     static func room(in text: String) -> String? {
-        let ours = text.lowercased().hasPrefix("\(scheme):") || text.contains("#/room/") || text.contains("#/host/")
-        guard ours, let code = linked(text), code.count >= shortest else { return nil }
+        guard text.lowercased().hasPrefix("\(scheme):"), let code = linked(text), isComplete(code) else { return nil }
         return code
     }
 
@@ -25,8 +22,10 @@ enum Invite {
         linked(text) ?? clean(text)
     }
 
+    static func isComplete(_ code: String) -> Bool { code.count == RoomCode.length }
+
     private static func linked(_ text: String) -> String? {
-        guard let path = text.range(of: "/room/") ?? text.range(of: "/host/") else { return nil }
+        guard let path = text.range(of: "://room/") else { return nil }
         return clean(text[path.upperBound...].prefix(while: allowed))
     }
 
