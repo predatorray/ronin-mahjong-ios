@@ -33,7 +33,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/predatorray/swift-dandelion-mesh",
       "state" : {
-        "revision" : "ecb6b4b33fafaf69c4fcee1024650d8956e2d2c8"
+        "revision" : "df476990848da26ceb19f7b71ef11817ccd151e7"
       }
     }
   ],
