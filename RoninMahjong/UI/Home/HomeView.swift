@@ -28,6 +28,7 @@ struct HomeView: View {
         .frame(width: m.size.width, height: m.size.height)
         .animation(.easeInOut(duration: 0.35), value: model.character)
         .onAppear { withAnimation(.spring(response: 0.6, dampingFraction: 0.72).delay(0.1)) { arrived = true } }
+        .task(id: model.settings.tileStyle) { await Art.preload(CalculatorPanel.art(model.settings.tileStyle)) }
     }
 
     private var corner: some View {
@@ -35,6 +36,7 @@ struct HomeView: View {
             RoundButton(symbol: "gearshape.fill", label: t("common.settings")) { model.panel = .settings }
             RoundButton(symbol: "info", label: t("home.about")) { model.panel = .about }
             languageMenu
+            RoundButton(symbol: "plus.forwardslash.minus", label: t("calc.title")) { model.panel = .calculator }
         }
         .padding(.top, max(m(14), m.safe.top))
         .padding(.leading, max(m(14), m.safe.leading * 0.85))

@@ -58,6 +58,8 @@
   [RULES.md](https://github.com/predatorray/ronin-mahjong/blob/main/docs/RULES.md).
 * **Eight original anime-style characters.** The one you choose welcomes you on the home page and
   answers a tap. Each has changing expressions and her own Japanese voice, and big calls get a cut-in.
+* **A score calculator** for games at a real table: tap in the winning hand on the home page and see its
+  yaku, han, fu and who pays how much.
 * **Made for touch:** tap a tile twice or swipe it up to discard, with vibration on iPhone. On a Mac,
   click twice or drag.
 * **Japanese background music** during a game: five pieces to choose from in **Settings → Sound**, where

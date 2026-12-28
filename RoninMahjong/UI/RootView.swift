@@ -133,6 +133,7 @@ struct PanelSwitch: View {
         case .settings: SettingsPanel(model: model)
         case .about: AboutPanel(model: model)
         case .rules: RulesPanel(model: model)
+        case .calculator: CalculatorPanel(model: model)
         case .menu: TableMenu(model: model)
         case .seat(let index): SeatPanel(model: model, index: index)
         case .offline(let seat): offline(seat)

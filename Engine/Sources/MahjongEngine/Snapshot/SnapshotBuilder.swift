@@ -178,10 +178,7 @@ private struct TableBuilder {
                 HandResult.Win(
                     seat: place(win.seat), from: win.from.map(place), hand: win.hand.filter { $0 != win.winningTile }.sorted(),
                     winTile: win.winningTile, melds: hand.seats[win.seat].melds.map { Meld($0, of: win.seat) },
-                    han: win.score.han, fu: win.score.fu, yakuman: win.score.yakuman, limit: win.score.limit,
-                    points: win.points, pao: win.liable.map(place),
-                    yaku: win.score.entries.map { .init(yaku: $0.yaku, han: $0.han, yakuman: $0.yakuman) },
-                    dora: win.score.dora, aka: win.score.redFives, ura: win.score.uraDora)
+                    score: win.score, points: win.points, pao: win.liable.map(place))
             },
             tenpai: outcome.tenpai.map { seat in
                 HandResult.Tenpai(
@@ -195,6 +192,18 @@ private struct TableBuilder {
             doraIndicators: hand.doraIndicators,
             uraIndicators: outcome.uraIndicators,
             waitingForMe: state.phase == .playing && mySeat.map { !hand.seats[$0].isReady } ?? false)
+    }
+}
+
+extension HandResult.Win {
+    init(
+        seat: Int, from: Int?, hand: [TileID], winTile: TileID, melds: [Meld], score: Score, points: Int, pao: Int? = nil
+    ) {
+        self.init(
+            seat: seat, from: from, hand: hand, winTile: winTile, melds: melds, han: score.han, fu: score.fu,
+            yakuman: score.yakuman, limit: score.limit, points: points, pao: pao,
+            yaku: score.entries.map { .init(yaku: $0.yaku, han: $0.han, yakuman: $0.yakuman) },
+            dora: score.dora, aka: score.redFives, ura: score.uraDora)
     }
 }
 
