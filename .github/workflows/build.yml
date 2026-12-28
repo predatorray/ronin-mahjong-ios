@@ -12,40 +12,36 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the build of the previous one. Releases are never cancelled.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   VERSION: ${{ inputs.version }}
 
 jobs:
-  engine:
-    name: Engine
+  # One job for everything, as macOS runners are scarce and each job has to wait for its own.
+  # A failed step does not stop the builds after it, so that one run shows all the failures.
+  build:
+    name: Build
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
-      - run: swift test --package-path Engine
-
-  ios:
-    name: iOS
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v6
-      - name: Build
+      - name: Test the engine
+        run: swift test --package-path Engine
+      - name: Build for iOS
+        if: ${{ !cancelled() }}
         run: |
           xcodebuild -version
           xcodebuild -quiet -project RoninMahjong.xcodeproj -scheme RoninMahjong \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-
-  mac:
-    name: Mac
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v6
-      - name: Build
+      - name: Build for Mac
+        id: mac
+        if: ${{ !cancelled() }}
         run: |
-          xcodebuild -version
           settings=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=-)
           if [ -n "$VERSION" ]; then
             settings+=("MARKETING_VERSION=$VERSION" "CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER")
@@ -53,7 +49,9 @@ jobs:
           xcodebuild -quiet -project RoninMahjong.xcodeproj -scheme RoninMahjong \
             -configuration Release -destination 'generic/platform=macOS,variant=Mac Catalyst' \
             -derivedDataPath build "${settings[@]}" build
-      - name: Check and zip
+      - name: Check and zip the Mac app
+        id: zip
+        if: ${{ !cancelled() && steps.mac.outcome == 'success' }}
         run: |
           app=build/Build/Products/Release-maccatalyst/RoninMahjong.app
           codesign --verify --deep --strict --verbose=2 "$app"
@@ -62,6 +60,7 @@ jobs:
           ditto -c -k --keepParent "$app" "RoninMahjong-mac${VERSION:+-$VERSION}.zip"
       # Not notarized: macOS asks for "Open Anyway" the first time
       - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
         with:
           name: mac
           path: RoninMahjong-mac*.zip
