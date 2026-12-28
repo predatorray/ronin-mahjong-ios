@@ -25,7 +25,8 @@ struct TableLayout: Equatable {
         cornerTaken = !right.isEmpty
         size = m.size
         side = m.sideInset
-        handBottom = m.size.height - max(m(7), m.safe.bottom * 0.55)
+        // clear of the strip where the swipe to the home screen starts, as tiles are swiped up too
+        handBottom = m.size.height - (m.safe.bottom > 0 ? m.safe.bottom + m(6) : m(7))
         let width = m.size.width - side * 2
         let units = 14.6 + TableLayout.meldWidth(melds)
         tile = min(width / (units - CGFloat(melds.count) * 3), m.size.height * 0.125)
