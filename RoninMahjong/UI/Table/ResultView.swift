@@ -130,7 +130,13 @@ struct ResultView: View {
                     .font(.cute(m(14), .heavy))
                     .foregroundStyle(Color.rose)
             }
-            if let win { WinDetails(win: win, result: result, table: table, style: style).id(page) }
+            if let win {
+                WinDetails(
+                    win: win, doraIndicators: result.doraIndicators, uraIndicators: result.uraIndicators,
+                    liable: win.pao.map { table.seats[$0].player.name }, style: style
+                )
+                .id(page)
+            }
             if result.draw != nil { draw }
         }
         .frame(maxWidth: .infinity)
@@ -205,10 +211,12 @@ struct ResultView: View {
 }
 
 /// The winning hand with its yaku and value.
-private struct WinDetails: View {
+struct WinDetails: View {
     var win: HandResult.Win
-    var result: HandResult
-    var table: TableState
+    var doraIndicators: [Int]
+    var uraIndicators: [Int]
+    /// Who had to pay for the others.
+    var liable: String?
     var style: AppSettings.TileStyle
     @Environment(\.metrics) private var m
     @Environment(\.localizer) private var t
@@ -232,7 +240,7 @@ private struct WinDetails: View {
 
     /// Kinds that count as dora for this hand: the ones under the wall only after riichi.
     private var gold: Set<Int> {
-        Set((result.doraIndicators + (win.ura > 0 ? result.uraIndicators : [])).map { Tile.dora(after: $0 >> 2) })
+        Set((doraIndicators + (win.ura > 0 ? uraIndicators : [])).map { Tile.dora(after: $0 >> 2) })
     }
 
     var body: some View {
@@ -265,16 +273,28 @@ private struct WinDetails: View {
                     if let limit = win.limit {
                         Text(t("limit.\(limit.rawValue)").capitalized).font(.cute(m(17), .heavy)).foregroundStyle(Color.rose)
                     }
-                    Text(t.points(win.points))
-                        .font(.cute(m(large ? 36 : 30), .black))
-                        .foregroundStyle(LinearGradient(colors: [Color(hex: 0xff9a3d), Color(hex: 0xe8356f)], startPoint: .top, endPoint: .bottom))
-                    if let pao = win.pao {
-                        Text(t("result.pao", ["name": table.seats[pao].player.name])).font(.cute(m(10))).foregroundStyle(Color.plumSoft)
+                    PointsText(points: win.points, size: large ? 36 : 30)
+                    if let liable {
+                        Text(t("result.pao", ["name": liable])).font(.cute(m(10))).foregroundStyle(Color.plumSoft)
                     }
                 }
                 .fixedSize()
             }
         }
+    }
+}
+
+/// What a hand is worth, in large digits.
+struct PointsText: View {
+    var points: Int
+    var size: CGFloat
+    @Environment(\.metrics) private var m
+    @Environment(\.localizer) private var t
+
+    var body: some View {
+        Text(t.points(points))
+            .font(.cute(m(size), .black))
+            .foregroundStyle(LinearGradient(colors: [Color(hex: 0xff9a3d), Color(hex: 0xe8356f)], startPoint: .top, endPoint: .bottom))
     }
 }
 

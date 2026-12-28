@@ -34,6 +34,8 @@ struct AppSettings: Codable, Equatable {
     var musicVolume = 0.5
     var musicTrack = MusicTrack.onsen
     var rules = RuleConfig()
+    /// The rules of the real table that the score calculator is used at.
+    var calculatorRules = RuleConfig()
 
     init() {}
 
@@ -60,6 +62,7 @@ struct AppSettings: Codable, Equatable {
         read(.musicVolume, &musicVolume)
         read(.musicTrack, &musicTrack)
         read(.rules, &rules)
+        read(.calculatorRules, &calculatorRules)
     }
 
     private static let key = "settings"

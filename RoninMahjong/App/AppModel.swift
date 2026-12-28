@@ -9,7 +9,7 @@ import UIKit
 final class AppModel {
     /// A panel over the current screen.
     enum Panel: Equatable {
-        case characters, join, scan, invite, settings, about, rules, menu
+        case characters, join, scan, invite, settings, about, rules, menu, calculator
         case seat(Int)
         case offline(Int)
         case newGame(Start)
@@ -37,6 +37,8 @@ final class AppModel {
     /// False while the splash screen is up.
     private(set) var started = false
     var panel: Panel?
+    /// The hand in the score calculator. It stays when the panel is closed.
+    var sheet: ScoreSheet
 
     // play aids, reset with every hand
     var autoWin = false
@@ -59,6 +61,7 @@ final class AppModel {
 
     init(settings: AppSettings = .load()) {
         self.settings = settings
+        sheet = ScoreSheet(rules: settings.calculatorRules)
         engine = Engine(storage: AppModel.savedGame, network: LocalRoomNetwork(), model: AppleLanguageModel())
         configure()
         Task { [weak self, updates = engine.updates] in

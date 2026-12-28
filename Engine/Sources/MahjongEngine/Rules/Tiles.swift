@@ -42,6 +42,8 @@ enum Kind {
     static func isTerminalOrHonor(_ kind: TileKind) -> Bool { isHonor(kind) || isTerminal(kind) }
     static func isSimple(_ kind: TileKind) -> Bool { !isTerminalOrHonor(kind) }
 
+    static func isFive(_ kind: TileKind) -> Bool { !isHonor(kind) && kind % 9 == 4 }
+
     /// 2, 3, 4, 6 and 8 of bamboo, and the green dragon.
     static func isAllGreen(_ kind: TileKind) -> Bool { [19, 20, 21, 23, 25, green].contains(kind) }
 
