@@ -16,7 +16,7 @@ struct TableView: View {
     private var gold: Set<Int> { Set(table.doraKinds) }
 
     var body: some View {
-        let layout = TableLayout(m, melds: table.seats[0].melds, right: table.seats[1].melds)
+        let layout = TableLayout(m, melds: table.seats[0].melds, right: table.seats[1].melds, left: table.seats[3].melds)
         ZStack(alignment: .topLeading) {
             backdrop
             TableMatView(camera: layout.camera)
@@ -165,7 +165,7 @@ struct TableView: View {
                 }
             }
         }
-        .padding(.leading, m.sideInset + m(66))
+        .padding(.leading, layout.aids)
         .padding(.trailing, m.sideInset)
         .frame(width: m.size.width, height: layout.handTop - m(lifted == nil ? 9 : 14), alignment: .bottom)
     }

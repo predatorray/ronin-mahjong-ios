@@ -137,6 +137,8 @@ struct TableScene {
     /// How far the ponds and the hands of the others are from the centre.
     static let pond: CGFloat = core + 0.42
     static let rack: CGFloat = 8.75
+    /// How far the outer side of their melds is from the centre.
+    static let meldLine: CGFloat = rack + 0.72
     /// Half the side of the playing surface.
     static let edge: CGFloat = 10.1
 
@@ -204,7 +206,7 @@ struct TableScene {
     }
 
     private mutating func addHand(_ p: Int, _ seat: SeatState, shown: Bool, shine: (Int) -> Bool) {
-        var x = p == 3 && !seat.melds.isEmpty ? TableScene.leftMeldsEnd(seat.melds) + 0.5 : -TableScene.rack + 1.5
+        var x = TableScene.handStart(p, seat.melds)
         var tiles = seat.hand
         if let drawn = seat.drawn { tiles.append(drawn) }
         for (n, tile) in tiles.enumerated() {
@@ -225,24 +227,35 @@ struct TableScene {
         }
     }
 
-    /// Melds lie to the right of a player's hand. For the player on the left that corner is behind
-    /// the hand at the bottom of the screen, so their melds go to the other end of the row.
-    private static func leftMeldsEnd(_ melds: [Meld]) -> CGFloat {
-        var end = 0.75 - rack
-        for meld in melds {
-            for tile in meld.tiles where !tile.stacked { end += (tile.sideways ? TilePose.height : 1) + gap - 1 }
-            end += 0.18
+    /// Where the melds of a player end, which lie to the right of their hand. For the player on the
+    /// left that corner is behind the hand at the bottom of the screen, so their melds end just before
+    /// it. Their own hand then needs the next corner, so the melds of the player across leave it free.
+    private static func meldsEnd(_ p: Int) -> CGFloat {
+        switch p {
+        case 3: return 7.7
+        case 2: return 8.2
+        default: return edge - 0.35
         }
-        return end
+    }
+
+    /// Where the hand of a player begins. It moves away from the melds if they need the room, and
+    /// always leaves some for a drawn tile, so that it does not move again with every turn.
+    private static func handStart(_ p: Int, _ melds: [Meld]) -> CGFloat {
+        var end = meldsEnd(p)
+        for meld in melds {
+            for tile in meld.tiles where !tile.stacked { end -= (tile.sideways ? TilePose.height : 1) + gap - 1 }
+            end -= 0.18
+        }
+        return min(1.5 - rack, end - 0.4 - CGFloat(14 - melds.count * 3) * gap)
     }
 
     private mutating func addMelds(_ p: Int, _ melds: [Meld], shine: (Int) -> Bool) {
-        var x = p == 3 ? TableScene.leftMeldsEnd(melds) : TableScene.edge - 0.35
+        var x = TableScene.meldsEnd(p)
         for meld in melds {
             for (n, tile) in meld.tiles.enumerated().reversed() {
                 let w = tile.sideways ? TilePose.height : 1
                 let h = tile.sideways ? 1 : TilePose.height
-                let y = -TableScene.rack - 0.72
+                let y = -TableScene.meldLine
                 if tile.stacked, n > 0 {
                     // lies above the sideways tile next to it, which comes next in this loop
                     let at = Vector(x - w / 2, y + 1.5, TilePose.depth / 2).turned(p)

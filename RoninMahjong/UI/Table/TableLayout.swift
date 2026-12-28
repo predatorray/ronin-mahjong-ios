@@ -11,6 +11,9 @@ struct TableLayout: Equatable {
     var camera: TableCamera
     /// The melds of the player on the right reach into the far corner.
     var cornerTaken: Bool
+    /// Centre of the player's portrait, and where the play aids next to it begin.
+    var portrait: CGFloat
+    var aids: CGFloat
 
     /// Melds next to the hand are a little smaller than the hand.
     static let meldScale: CGFloat = 0.8
@@ -18,7 +21,7 @@ struct TableLayout: Equatable {
     /// What can be seen of the top of a tile that stands in the hand, in tile widths.
     static let thickness: CGFloat = 0.17
 
-    init(_ m: Metrics, melds: [Meld] = [], right: [Meld] = []) {
+    init(_ m: Metrics, melds: [Meld] = [], right: [Meld] = [], left: [Meld] = []) {
         cornerTaken = !right.isEmpty
         size = m.size
         side = m.sideInset
@@ -34,6 +37,21 @@ struct TableLayout: Equatable {
         let aspect = rect.width / rect.height
         let tilt = min(max(36 + (aspect - 1.5) * 15, 34), 50)
         camera = .fitting(TableScene.extent, in: rect, tilt: tilt * .pi / 180)
+        portrait = side + m(30)
+        aids = portrait + m(36)
+        if !left.isEmpty {
+            // the melds of the player on the left reach down to the hand: the play aids go to the
+            // inner side of them, and so does the portrait if there is no room on the outer side
+            let width = left.contains { $0.type == .kakan } ? 2 : TilePose.height
+            let outer = camera.project(Vector(-TableScene.meldLine, -6.5)).x
+            let inner = camera.project(Vector(width - TableScene.meldLine, -5.5, TilePose.depth)).x + m(8)
+            if portrait + m(23) > outer {
+                portrait = inner + m(23)
+                aids = portrait + m(36)
+            } else {
+                aids = inner
+            }
+        }
     }
 
     var handTop: CGFloat { handBottom - tile * (TilePose.height + TableLayout.thickness) }
@@ -59,7 +77,7 @@ struct TableLayout: Equatable {
             let hand = camera.project(Vector(-TableScene.rack - 0.8, 2, 1))
             return CGPoint(x: max(min(hand.x - m(46), side + m(120)), side + r), y: hand.y + m(m.roomy ? 0 : 14))
         default:
-            return CGPoint(x: side + r, y: handTop - r - m(12))
+            return CGPoint(x: portrait, y: handTop - r - m(12))
         }
     }
 }
