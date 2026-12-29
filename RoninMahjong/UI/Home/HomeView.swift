@@ -34,7 +34,7 @@ struct HomeView: View {
     private var corner: some View {
         VStack(spacing: m(9)) {
             RoundButton(symbol: "gearshape.fill", label: t("common.settings")) { model.panel = .settings }
-            RoundButton(symbol: "info", label: t("home.about")) { model.panel = .about }
+            RoundButton(symbol: "info", label: t("guide.title")) { model.panel = .about }
             languageMenu
             RoundButton(symbol: "plus.forwardslash.minus", label: t("calc.title")) { model.panel = .calculator }
         }
