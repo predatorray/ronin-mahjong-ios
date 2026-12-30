@@ -1,5 +1,5 @@
 /// The patterns that give a hand its value. The app translates the names.
-public enum Yaku: String, Codable, Sendable {
+public enum Yaku: String, CaseIterable, Codable, Sendable {
     case riichi, doubleRiichi, ippatsu, menzenTsumo, haitei, houtei, rinshan, chankan
     case pinfu, tanyao, iipeikou, ryanpeikou, haku, hatsu, chun, seatWind, roundWind
     case chiitoitsu, chanta, junchan, honroutou, ittsu, sanshokuDoujun, sanshokuDoukou

@@ -60,6 +60,8 @@
   answers a tap. Each has changing expressions and her own Japanese voice, and big calls get a cut-in.
 * **A score calculator** for games at a real table: tap in the winning hand on the home page and see its
   yaku, han, fu and who pays how much.
+* **The rules in the app:** the info button on the home page explains how to play, lists every yaku with its han
+  and an example hand, and has a table of the points.
 * **Made for touch:** tap a tile twice or swipe it up to discard, with vibration on iPhone. On a Mac,
   click twice or drag.
 * **Japanese background music** during a game: five pieces to choose from in **Settings → Sound**, where

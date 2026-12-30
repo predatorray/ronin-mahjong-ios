@@ -3,9 +3,8 @@ import UIKit
 
 /// Preferences: game, sound and language.
 struct SettingsPanel: View {
-    private enum Tab: String, CaseIterable, Identifiable {
+    private enum Tab: PanelTab {
         case game, sound, language
-        var id: String { rawValue }
         var symbol: String {
             switch self {
             case .game: return "gamecontroller.fill"
@@ -30,30 +29,7 @@ struct SettingsPanel: View {
     var body: some View {
         PanelView(title: t("common.settings"), width: 680, height: 362, atTop: true, close: { model.panel = model.table == nil ? nil : .menu }) {
             HStack(spacing: 0) {
-                VStack(spacing: m(6)) {
-                    ForEach(Tab.allCases) { item in
-                        let on = item == tab
-                        Button { tab = item } label: {
-                            HStack(spacing: m(8)) {
-                                Image(systemName: item.symbol).frame(width: m(20))
-                                Text(t(item.title)).lineLimit(1).minimumScaleFactor(0.7)
-                                Spacer(minLength: 0)
-                            }
-                            .font(.cute(m(13), .heavy))
-                            .foregroundStyle(on ? .white : Color.plumSoft)
-                            .padding(.horizontal, m(12))
-                            .frame(height: m(40))
-                            .background(Capsule().fill(on ? Color.rose : .clear))
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
-                    Spacer()
-                }
-                .padding(m(10))
-                .frame(width: m(156))
-                .background(Color.blush.opacity(0.7))
+                TabColumn(selection: $tab)
                 ScrollView {
                     VStack(spacing: m(8)) {
                         switch tab {
@@ -182,29 +158,5 @@ struct SettingsPanel: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, m(6))
-    }
-}
-
-/// What this game is.
-struct AboutPanel: View {
-    @Bindable var model: AppModel
-    @Environment(\.metrics) private var m
-    @Environment(\.localizer) private var t
-
-    var body: some View {
-        PanelView(title: t("home.about"), width: 520, close: { model.panel = nil }) {
-            VStack(spacing: m(12)) {
-                Art.image("logo_\(t.language.rawValue)").resizable().scaledToFit().frame(height: m(84))
-                Text(t("about.text")).font(.cute(m(13), .semibold)).fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Text(t("about.credits"))
-                    Spacer()
-                    Text(t("about.version", ["v": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"]))
-                }
-                .font(.cute(m(11), .medium))
-                .foregroundStyle(Color.plumSoft)
-            }
-            .padding(m(18))
-        }
     }
 }

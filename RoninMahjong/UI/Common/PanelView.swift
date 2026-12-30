@@ -59,6 +59,47 @@ struct PanelView<Content: View>: View {
     }
 }
 
+/// A part of a panel that is too large for one page.
+protocol PanelTab: CaseIterable, Hashable {
+    var symbol: String { get }
+    /// The key of its name.
+    var title: String { get }
+}
+
+/// The tabs of a panel, on its left side.
+struct TabColumn<Tab: PanelTab>: View {
+    @Binding var selection: Tab
+    @Environment(\.metrics) private var m
+    @Environment(\.localizer) private var t
+
+    var body: some View {
+        VStack(spacing: m(6)) {
+            ForEach(Array(Tab.allCases), id: \.self) { item in
+                let on = item == selection
+                Button { selection = item } label: {
+                    HStack(spacing: m(8)) {
+                        Image(systemName: item.symbol).frame(width: m(20))
+                        Text(t(item.title)).lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer(minLength: 0)
+                    }
+                    .font(.cute(m(13), .heavy))
+                    .foregroundStyle(on ? .white : Color.plumSoft)
+                    .padding(.horizontal, m(12))
+                    .frame(height: m(40))
+                    .background(Capsule().fill(on ? Color.rose : .clear))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            Spacer()
+        }
+        .padding(m(10))
+        .frame(width: m(156))
+        .background(Color.blush.opacity(0.7))
+    }
+}
+
 /// A question with up to three answers.
 struct QuestionPanel: View {
     struct Answer {
